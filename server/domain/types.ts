@@ -110,6 +110,7 @@ export type CuratedGoalCategory =
   | 'internship'
   | 'admission'
   | 'scholarship'
+  | 'visa'
   | 'online_earning'
   | 'govt_service';
 
@@ -132,10 +133,21 @@ export interface SafePathAnswers {
   deadlineDate: string;
   deadlinePreset: QuickDeadlinePreset | null;
   city: string;
+  targetCountry?: string;
+  skills?: string;
+  budget?: string;
   educationLevel: EducationLevelId | null;
 }
 
-export type DomainClass = '.gov.pk' | '.edu.pk' | '.org.pk' | '.com.pk' | 'other';
+export type DomainClass =
+  | '.gov.pk'
+  | '.edu.pk'
+  | '.org.pk'
+  | '.com.pk'
+  | '.gov'
+  | '.edu'
+  | '.org'
+  | 'other';
 export type TrustTier = 'official_match' | 'likely_genuine' | 'unconfirmed';
 
 export interface GroundedPlatform {
@@ -171,6 +183,14 @@ export type RoadmapIconKey =
   | 'briefcase'
   | 'graduation-cap';
 
+export type RoadmapIconType =
+  | 'search'
+  | 'document'
+  | 'verify'
+  | 'apply'
+  | 'visa'
+  | 'flight';
+
 export interface RawRoadmapStep {
   id: string;
   icon: RoadmapIconKey;
@@ -179,6 +199,17 @@ export interface RawRoadmapStep {
   platformIndex?: number;
   daysBeforeDeadline: number;
   warningSign: string;
+  stepNumber: number;
+  phaseTitle: string;
+  estimatedTimeline: string;
+  actionSummary: string;
+  requiredDocuments: string[];
+  scamWarning: string;
+  officialPortalName: string;
+  officialUrl: string;
+  officialDomain?: string;
+  isOfficialSource?: boolean;
+  iconType: RoadmapIconType;
 }
 
 export interface RoadmapStep extends RawRoadmapStep {

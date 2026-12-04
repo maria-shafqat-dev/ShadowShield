@@ -11,10 +11,6 @@ const SEVERITY_RANK: Record<FindingSeverity, number> = {
   high: 3,
 };
 
-/**
- * Normalizes case, whitespace, and typographic quotes so exact evidence substrings
- * match reliably across pasted English, Urdu, and Roman Urdu text.
- */
 export function normalizeForMatching(input: string): string {
   return input
     .normalize('NFKC')
@@ -26,33 +22,22 @@ export function normalizeForMatching(input: string): string {
     .trim();
 }
 
-/**
- * Strips leading/trailing punctuation from a normalized quote for near-identical comparisons.
- */
 function normalizeQuoteCore(quote: string): string {
   return normalizeForMatching(quote).replace(/^[\s"'`.,:;!?()[\]-]+|[\s"'`.,:;!?()[\]-]+$/g, '');
 }
 
-/**
- * Verifies in code that evidenceQuote is a genuine substring of caseText.
- */
 export function verifyEvidenceQuote(evidenceQuote: string, caseText: string): boolean {
   const normalizedQuote = normalizeQuoteCore(evidenceQuote);
   if (!normalizedQuote || normalizedQuote.length < 3) {
     return false;
   }
-
   const normalizedCase = normalizeForMatching(caseText);
   if (!normalizedCase) {
     return false;
   }
-
   return normalizedCase.includes(normalizedQuote);
 }
 
-/**
- * Checks whether two quotes are identical or near-identical across agents.
- */
 export function areQuotesNearIdentical(quoteA: string, quoteB: string): boolean {
   const a = normalizeQuoteCore(quoteA);
   const b = normalizeQuoteCore(quoteB);
@@ -81,10 +66,6 @@ export function areQuotesNearIdentical(quoteA: string, quoteB: string): boolean 
   return union > 0 && intersection / union >= 0.85;
 }
 
-/**
- * Validates every finding against caseText and deduplicates near-identical evidence quotes
- * across agents, keeping the highest severity and listing every contributing agentId.
- */
 export function verifyAndDeduplicateFindings(
   rawFindings: RawFinding[],
   caseText: string
@@ -117,9 +98,7 @@ export function verifyAndDeduplicateFindings(
       continue;
     }
 
-    const updatedAgentIds: InvestigatorAgentId[] = existing.agentIds.includes(
-      candidate.agentId
-    )
+    const updatedAgentIds: InvestigatorAgentId[] = existing.agentIds.includes(candidate.agentId)
       ? existing.agentIds
       : [...existing.agentIds, candidate.agentId];
 
@@ -149,17 +128,6 @@ export function verifyAndDeduplicateFindings(
   return merged;
 }
 
-/**
- * Helper for future scoring layers: returns only findings verified against caseText.
- */
-export function getScoreEligibleFindings(findings: VerifiedFinding[]): VerifiedFinding[] {
-  return findings.filter((finding) => finding.verified);
-}
-
-/**
- * Strips URLs, domain-like links, and phone/helpline numbers from model-generated output
- * so clickable sources and contacts only come from verified hard-coded constants.
- */
 export function stripUrlsAndPhones(input: string): string {
   return input
     .replace(/https?:\/\/[^\s)]+/gi, '')
@@ -178,9 +146,6 @@ export function stripUrlsAndPhones(input: string): string {
     .trim();
 }
 
-/**
- * Truncates text cleanly at word boundaries to enforce strict UI glanceability limits.
- */
 export function truncateToWords(input: string, maxWords: number): string {
   const cleaned = stripUrlsAndPhones(input);
   if (!cleaned || maxWords <= 0) return '';
@@ -190,4 +155,3 @@ export function truncateToWords(input: string, maxWords: number): string {
   }
   return words.slice(0, maxWords).join(' ').replace(/[,:;—-]+$/, '');
 }
-

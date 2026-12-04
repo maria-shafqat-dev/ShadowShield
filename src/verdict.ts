@@ -20,7 +20,8 @@ function hasAdvancePaymentDemand(
     goal === 'internship' ||
     goal === 'admission' ||
     goal === 'scholarship' ||
-    /\b(job|offer|internship|admission|scholarship|seat|interview|joining|onboarding|shortlist|appointment|selection)\b/i.test(
+    goal === 'visa' ||
+    /\b(job|offer|internship|admission|scholarship|visa|embassy|appointment|work permit|seat|interview|joining|onboarding|shortlist|selection)\b/i.test(
       lower
     );
 

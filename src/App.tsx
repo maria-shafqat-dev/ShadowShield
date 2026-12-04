@@ -1,200 +1,43 @@
-import { Component, type ReactNode, useState } from 'react';
-import { ArrowRight, BookOpen, Briefcase, Clock, Lock, Menu, X } from 'lucide-react';
+import { Component, type ReactNode, useState, useEffect } from 'react';
+import { BookOpen, CheckCircle, Clock, Globe, Lock, LogOut, Menu, Palette, ShieldCheck, User as UserIcon, X } from 'lucide-react';
+import { AuthModal, type UserRole } from './components/AuthModal';
 import { CaseOverviewScreen } from './components/CaseOverviewScreen';
 import { FooterDisclaimer, ShadowShieldLogo } from './components/DesignPrimitives';
+import { DocumentVerificationView } from './components/DocumentVerificationView';
 import { HistoryScreen } from './components/HistoryScreen';
-import {
-  CheckMessageIllustration,
-  HighlightUnderlineSvg,
-  SafeWayRoadIllustration,
-} from './components/HomeIllustrations';
 import { IntakeScreen } from './components/IntakeScreen';
 import { InvestigationScreen } from './components/InvestigationScreen';
 import { PatternLibraryPanel } from './components/PatternLibraryPanel';
 import { RiskReportScreen } from './components/RiskReportScreen';
 import { SafePathFlow } from './components/SafePathFlow';
 import { SafetySupportCard } from './components/SafetySupportCard';
+import { StudentHubScreen } from './components/StudentHubScreen';
+import { Workflow3DShowcase } from './components/Workflow3DShowcase';
 import { DEMO_EXAMPLES } from './patterns';
 import type { SavedRoadmapItem } from './services/historyDb';
 import { CaseProvider, useCaseStore } from './store/caseStore';
 import type { SafePathLanguage, StepVerificationRecord } from './types/safePath';
 
-type ActiveView = 'home' | 'check' | 'safe_path' | 'library' | 'history';
+type ActiveTab = 'home' | 'check' | 'safe_path' | 'student_hub' | 'library' | 'history';
 type HomeUiLang = 'en' | 'ur';
+type ThemeColor = 'indigo' | 'emerald' | 'coral' | 'violet';
 
-function PhoneCoinIcon() {
-  return (
-    <svg
-      width="20"
-      height="20"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.75"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      className="h-5 w-5 shrink-0 text-[var(--ink)]"
-    >
-      <rect x="5" y="2" width="10" height="20" rx="2" />
-      <line x1="9" y1="18" x2="11" y2="18" />
-      <circle cx="17.5" cy="14.5" r="4" fill="#FFD84D" stroke="#1C1917" />
-      <path d="M17.5 12.8v3.4" />
-    </svg>
-  );
-}
-
-const DEMO_CHIP_META: Array<{
-  exampleIndex: number;
-  labelEn: string;
-  labelUr: string;
-  icon: 'briefcase' | 'phone-coin' | 'lock';
-}> = [
-  {
-    exampleIndex: 0,
-    labelEn: 'Job fee request',
-    labelUr: 'نوکری فیس پیغام',
-    icon: 'briefcase',
-  },
-  {
-    exampleIndex: 1,
-    labelEn: 'Friend wallet ask',
-    labelUr: 'دوست رقم مطالبہ',
-    icon: 'phone-coin',
-  },
-  {
-    exampleIndex: 2,
-    labelEn: 'Private photo threat',
-    labelUr: 'نجی تصویر دھمکی',
-    icon: 'lock',
-  },
+const COUNTRIES = [
+  { name: 'Pakistan', flag: '🇵🇰' },
+  { name: 'United Kingdom', flag: '🇬🇧' },
+  { name: 'United States', flag: '🇺🇸' },
+  { name: 'Germany', flag: '🇩🇪' },
+  { name: 'Canada', flag: '🇨🇦' },
+  { name: 'Australia', flag: '🇦🇺' },
+  { name: 'United Arab Emirates', flag: '🇦🇪' },
 ];
 
-function HomeScreen({
-  uiLang,
-  onSelectCheck,
-  onSelectSafePath,
-  onPickDemo,
-}: {
-  uiLang: HomeUiLang;
-  onSelectCheck: () => void;
-  onSelectSafePath: () => void;
-  onPickDemo: (exampleIndex: number) => void;
-}) {
-  const isUr = uiLang === 'ur';
-
-  return (
-    <div dir={isUr ? 'rtl' : 'ltr'} className="mx-auto max-w-[1040px] space-y-6 ss-fade-up">
-      {/* Left-aligned Hero */}
-      <section className="space-y-2 text-start">
-        {isUr ? (
-          <h1 className="text-[32px] sm:text-[44px] font-extrabold leading-[1.35] text-[var(--ink)]">
-            کچھ{' '}
-            <span className="relative inline-block z-0">
-              مشکوک
-              <HighlightUnderlineSvg />
-            </span>{' '}
-            لگ رہا ہے؟
-          </h1>
-        ) : (
-          <h1 className="text-[32px] sm:text-[44px] font-extrabold leading-[1.1] tracking-[-0.03em] text-[var(--ink)]">
-            Something feels{' '}
-            <span className="relative inline-block z-0">
-              off
-              <HighlightUnderlineSvg />
-            </span>
-            ?
-          </h1>
-        )}
-        <p className="text-[17px] text-[var(--muted)]">
-          {isUr ? 'قدم اٹھانے سے پہلے جانچ لیں۔' : 'Check it before you act.'}
-        </p>
-      </section>
-
-      {/* Two Large Action Cards */}
-      <section aria-label="Choose an action" className="grid gap-4 sm:grid-cols-2">
-        <button
-          type="button"
-          onClick={onSelectCheck}
-          className="ss-card group flex items-center justify-between gap-4 p-5 sm:p-6 text-start transition-transform duration-200 hover:-translate-y-0.5"
-        >
-          <div className="flex flex-col gap-3">
-            <CheckMessageIllustration />
-            <span
-              className="text-[20px] font-bold leading-tight text-[var(--ink)]"
-              style={{ fontFamily: 'var(--font-display)' }}
-            >
-              {isUr ? 'پیغام کی جانچ' : 'Check a message'}
-            </span>
-          </div>
-          <span
-            aria-hidden="true"
-            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] bg-[var(--ink)] text-[var(--paper)] transition-transform duration-200 group-hover:translate-x-0.5"
-          >
-            <ArrowRight className="h-6 w-6" strokeWidth={1.75} />
-          </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={onSelectSafePath}
-          className="ss-card group flex items-center justify-between gap-4 p-5 sm:p-6 text-start transition-transform duration-200 hover:-translate-y-0.5"
-        >
-          <div className="flex flex-col gap-3">
-            <SafeWayRoadIllustration />
-            <span
-              className="text-[20px] font-bold leading-tight text-[var(--ink)]"
-              style={{ fontFamily: 'var(--font-display)' }}
-            >
-              {isUr ? 'محفوظ راستہ تلاش' : 'Find a safe way'}
-            </span>
-          </div>
-          <span
-            aria-hidden="true"
-            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] border border-[var(--ink)] bg-[var(--surface)] text-[var(--ink)] transition-colors duration-200 group-hover:bg-[var(--highlight)]"
-          >
-            <ArrowRight className="h-6 w-6" strokeWidth={1.75} />
-          </span>
-        </button>
-      </section>
-
-      {/* Row of 3 Small Demo Chips */}
-      <section aria-label="Demo examples" className="flex flex-wrap items-center gap-2.5">
-        <span className="text-[14px] font-medium text-[var(--muted)]">
-          {isUr ? 'نمونہ:' : 'Demo'}
-        </span>
-        {DEMO_CHIP_META.map((item) => (
-          <button
-            key={item.exampleIndex}
-            type="button"
-            onClick={() => onPickDemo(item.exampleIndex)}
-            className="inline-flex min-h-[48px] items-center gap-2 rounded-full border border-[var(--line)] bg-[var(--surface)] px-4 py-2 text-[14px] font-medium text-[var(--ink)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--ink)]"
-          >
-            {item.icon === 'briefcase' ? (
-              <Briefcase className="h-5 w-5 shrink-0 text-[var(--ink)]" strokeWidth={1.75} aria-hidden="true" />
-            ) : item.icon === 'phone-coin' ? (
-              <PhoneCoinIcon />
-            ) : (
-              <Lock className="h-5 w-5 shrink-0 text-[var(--ink)]" strokeWidth={1.75} aria-hidden="true" />
-            )}
-            <span className="whitespace-nowrap">
-              {isUr ? item.labelUr : item.labelEn}
-            </span>
-          </button>
-        ))}
-      </section>
-
-      <FooterDisclaimer
-        label={isUr ? 'یہ خطرہ کے اشارے ہیں، فیصلہ نہیں' : 'Risk signals, not verdicts'}
-        fullNote={
-          isUr
-            ? 'شیڈو شیلڈ خطرے کے اشارے دکھاتا ہے، حتمی فیصلہ نہیں۔ یہ سرکاری یا پیشہ ورانہ مدد کا متبادل نہیں۔'
-            : 'ShadowShield shows risk signals, not verdicts. It never replaces professional or official help.'
-        }
-      />
-    </div>
-  );
-}
+const THEMES: Array<{ id: ThemeColor; name: string; colorClass: string }> = [
+  { id: 'indigo', name: 'Royal Indigo', colorClass: 'bg-indigo-600' },
+  { id: 'emerald', name: 'Emerald Mint', colorClass: 'bg-emerald-600' },
+  { id: 'coral', name: 'Sunset Coral', colorClass: 'bg-orange-500' },
+  { id: 'violet', name: 'Violet Berry', colorClass: 'bg-purple-600' },
+];
 
 function ShadowShieldShell() {
   const {
@@ -208,48 +51,90 @@ function ShadowShieldShell() {
     resetCase,
   } = useCaseStore();
 
-  const [view, setView] = useState<ActiveView>('home');
+  const [tab, setTab] = useState<ActiveTab>('home');
   const [uiLang, setUiLang] = useState<HomeUiLang>('en');
+  const [selectedCountry, setSelectedCountry] = useState<string>(() => {
+    return localStorage.getItem('shadowshield_country') || 'Pakistan';
+  });
+  const [currentTheme, setCurrentTheme] = useState<ThemeColor>(() => {
+    return (localStorage.getItem('shadowshield_theme') as ThemeColor) || 'indigo';
+  });
+  const [userProfile, setUserProfile] = useState<{ name: string; email: string; role: UserRole } | null>(() => {
+    const saved = localStorage.getItem('shadowshield_user');
+    return saved ? JSON.parse(saved) : null;
+  });
+  const [authModalOpen, setAuthModalOpen] = useState<boolean>(false);
+  const [authNoticeMessage, setAuthNoticeMessage] = useState<string>('');
   const [menuOpen, setMenuOpen] = useState<boolean>(false);
+  const [profileDropdownOpen, setProfileDropdownOpen] = useState<boolean>(false);
+  const [countryDropdownOpen, setCountryDropdownOpen] = useState<boolean>(false);
+  const [themeDropdownOpen, setThemeDropdownOpen] = useState<boolean>(false);
   const [reopenedRoadmap, setReopenedRoadmap] = useState<{
     roadmap: SavedRoadmapItem;
     checks: StepVerificationRecord[];
   } | null>(null);
 
+  useEffect(() => {
+    localStorage.setItem('shadowshield_country', selectedCountry);
+  }, [selectedCountry]);
+
+  useEffect(() => {
+    localStorage.setItem('shadowshield_theme', currentTheme);
+    document.body.className = `theme-${currentTheme}`;
+  }, [currentTheme]);
+
+  const requireAuthForTab = (targetTab: ActiveTab) => {
+    if (targetTab === 'home' || targetTab === 'library') {
+      setTab(targetTab);
+      return;
+    }
+    if (!userProfile) {
+      setAuthNoticeMessage('Sign in or create a free account to unlock AI Document Verification, Safe Roadmaps & Scholarships.');
+      setAuthModalOpen(true);
+      return;
+    }
+    setTab(targetTab);
+  };
+
   const handleStartOver = () => {
+    if (!userProfile) {
+      setAuthNoticeMessage('Sign in to continue verifying documents.');
+      setAuthModalOpen(true);
+      return;
+    }
     resetCase();
     setReopenedRoadmap(null);
-    setView('check');
+    setTab('check');
     setMenuOpen(false);
   };
 
   const handleGoHome = () => {
     resetCase();
     setReopenedRoadmap(null);
-    setView('home');
+    setTab('home');
     setMenuOpen(false);
   };
 
   const handlePickDemo = (exampleIndex: number) => {
+    if (!userProfile) {
+      setAuthNoticeMessage('Sign in to test document and message verification.');
+      setAuthModalOpen(true);
+      return;
+    }
     const example = DEMO_EXAMPLES[exampleIndex];
     if (!example) return;
     setReopenedRoadmap(null);
     applyDemoExample(example.text, example.categoryHint);
-    setView('check');
+    setTab('check');
   };
-
-  const hasActiveCaseProgress =
-    activeCase.status !== 'intake' ||
-    Boolean(activeCase.inputText) ||
-    Boolean(activeCase.image);
 
   const safePathInitialLang: SafePathLanguage = uiLang === 'ur' ? 'ur' : 'en';
 
   return (
     <div className="min-h-screen text-[var(--ink)]">
-      {/* Slim Header */}
-      <header className="border-b border-[var(--line)] bg-[var(--paper)]/90 backdrop-blur-xs">
-        <div className="mx-auto flex max-w-[1040px] items-center justify-between gap-4 px-4 py-3 sm:px-6">
+      {/* Top Navbar */}
+      <header className="sticky top-0 z-40 border-b border-[var(--line)] bg-[var(--paper)]/90 backdrop-blur-md">
+        <div className="mx-auto flex max-w-[1120px] items-center justify-between gap-4 px-4 py-3 sm:px-6">
           <button
             type="button"
             onClick={handleGoHome}
@@ -258,8 +143,129 @@ function ShadowShieldShell() {
             <ShadowShieldLogo />
           </button>
 
-          <div className="flex items-center gap-2">
-            {/* Language Switch (EN, اردو) */}
+          {/* Primary Tabs (Strict Auth Gating with Lock Icons) */}
+          <nav aria-label="Main Navigation" className="hidden md:flex items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--surface)] p-1">
+            <button
+              type="button"
+              onClick={() => requireAuthForTab('home')}
+              className={`rounded-full px-4 py-2 text-[14px] font-bold transition-all ${
+                tab === 'home' ? 'bg-[var(--ink)] text-[var(--paper)] shadow-xs' : 'text-[var(--muted)] hover:text-[var(--ink)]'
+              }`}
+            >
+              Home
+            </button>
+            <button
+              type="button"
+              onClick={() => requireAuthForTab('check')}
+              className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[14px] font-bold transition-all ${
+                tab === 'check' ? 'bg-[var(--ink)] text-[var(--paper)] shadow-xs' : 'text-[var(--muted)] hover:text-[var(--ink)]'
+              }`}
+            >
+              <span>Verify Document</span>
+              {!userProfile && <Lock className="h-3.5 w-3.5 text-[var(--muted)]" strokeWidth={2} />}
+            </button>
+            <button
+              type="button"
+              onClick={() => requireAuthForTab('safe_path')}
+              className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[14px] font-bold transition-all ${
+                tab === 'safe_path' ? 'bg-[var(--ink)] text-[var(--paper)] shadow-xs' : 'text-[var(--muted)] hover:text-[var(--ink)]'
+              }`}
+            >
+              <span>Safe Opportunities</span>
+              {!userProfile && <Lock className="h-3.5 w-3.5 text-[var(--muted)]" strokeWidth={2} />}
+            </button>
+            <button
+              type="button"
+              onClick={() => requireAuthForTab('student_hub')}
+              className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[14px] font-bold transition-all ${
+                tab === 'student_hub' ? 'bg-[var(--ink)] text-[var(--paper)] shadow-xs' : 'text-[var(--muted)] hover:text-[var(--ink)]'
+              }`}
+            >
+              <span>Student & Scholarships</span>
+              {!userProfile && <Lock className="h-3.5 w-3.5 text-[var(--muted)]" strokeWidth={2} />}
+            </button>
+          </nav>
+
+          <div className="flex items-center gap-2.5">
+            {/* Theme Color Switcher Pill */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setThemeDropdownOpen((prev) => !prev)}
+                title="Color Swipe / Theme Switcher"
+                className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[14px] border border-[var(--line)] bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--ink)]"
+              >
+                <Palette className="h-5 w-5" strokeWidth={1.75} />
+              </button>
+
+              {themeDropdownOpen && (
+                <>
+                  <div className="fixed inset-0 z-40" onClick={() => setThemeDropdownOpen(false)} aria-hidden="true" />
+                  <div className="ss-card absolute right-0 top-full z-50 mt-2 w-48 p-2.5 space-y-1.5 bg-white shadow-xl rounded-2xl">
+                    <div className="px-2 py-1 text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">
+                      Accent Palette
+                    </div>
+                    {THEMES.map((th) => (
+                      <button
+                        key={th.id}
+                        type="button"
+                        onClick={() => {
+                          setCurrentTheme(th.id);
+                          setThemeDropdownOpen(false);
+                        }}
+                        className={`flex min-h-[38px] w-full items-center gap-2.5 rounded-xl px-2.5 text-left text-[14px] font-medium transition-colors ${
+                          currentTheme === th.id ? 'bg-[var(--highlight)] font-bold text-[var(--ink)]' : 'hover:bg-[var(--surface)] text-[var(--ink)]'
+                        }`}
+                      >
+                        <span className={`h-3.5 w-3.5 rounded-full ${th.colorClass}`} />
+                        <span>{th.name}</span>
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+
+            {/* Country Selector Dropdown */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setCountryDropdownOpen((prev) => !prev)}
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-[14px] border border-[var(--line)] bg-[var(--surface)] px-3 text-[14px] font-bold text-[var(--ink)] hover:border-[var(--ink)]"
+              >
+                <Globe className="h-4 w-4 text-[var(--muted)]" strokeWidth={2} />
+                <span>{COUNTRIES.find((c) => c.name === selectedCountry)?.flag || '🇵🇰'} {selectedCountry}</span>
+              </button>
+
+              {countryDropdownOpen && (
+                <>
+                  <div className="fixed inset-0 z-40" onClick={() => setCountryDropdownOpen(false)} aria-hidden="true" />
+                  <div className="ss-card absolute right-0 top-full z-50 mt-2 w-52 p-2 space-y-1 bg-white shadow-lg rounded-2xl">
+                    <div className="px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">
+                      Target Location
+                    </div>
+                    {COUNTRIES.map((c) => (
+                      <button
+                        key={c.name}
+                        type="button"
+                        onClick={() => {
+                          setSelectedCountry(c.name);
+                          setCountryDropdownOpen(false);
+                        }}
+                        className={`flex min-h-[42px] w-full items-center gap-2.5 rounded-xl px-3 text-left text-[14px] font-medium transition-colors ${
+                          selectedCountry === c.name ? 'bg-[var(--highlight)] font-bold text-[var(--ink)]' : 'hover:bg-[var(--surface)] text-[var(--ink)]'
+                        }`}
+                      >
+                        <span>{c.flag}</span>
+                        <span>{c.name}</span>
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+
+            {/* Language Switch */}
             <div
               role="group"
               aria-label="Language"
@@ -291,129 +297,181 @@ function ShadowShieldShell() {
               </button>
             </div>
 
-            {/* History quick button */}
+            {/* Auth / Profile Menu */}
+            {userProfile ? (
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setProfileDropdownOpen((prev) => !prev)}
+                  className="flex min-h-[44px] items-center gap-2 rounded-[14px] border border-[var(--ink)] bg-[var(--ink)] px-3.5 text-[14px] font-bold text-[var(--paper)] shadow-xs"
+                >
+                  <UserIcon className="h-4 w-4" strokeWidth={2} />
+                  <span className="hidden sm:inline">{userProfile.name.split(' ')[0]}</span>
+                </button>
+
+                {profileDropdownOpen && (
+                  <>
+                    <div className="fixed inset-0 z-40" onClick={() => setProfileDropdownOpen(false)} aria-hidden="true" />
+                    <div className="ss-card absolute right-0 top-full z-50 mt-2 w-64 p-3 space-y-2 bg-white shadow-xl rounded-2xl">
+                      <div className="border-b border-[var(--line)] pb-2.5">
+                        <p className="text-[15px] font-extrabold text-[var(--ink)]">{userProfile.name}</p>
+                        <p className="text-[12px] text-[var(--muted)] truncate">{userProfile.email}</p>
+                        <span className="mt-1.5 inline-block rounded-full bg-[#E6F5EE] px-2.5 py-0.5 text-[11px] font-bold text-[#145338]">
+                          {userProfile.role}
+                        </span>
+                      </div>
+
+                      <div className="space-y-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            requireAuthForTab('history');
+                            setProfileDropdownOpen(false);
+                          }}
+                          className="flex min-h-[40px] w-full items-center gap-2.5 rounded-xl px-3 text-left text-[14px] font-medium text-[var(--ink)] hover:bg-[var(--surface)]"
+                        >
+                          <Clock className="h-4 w-4" strokeWidth={1.75} />
+                          <span>My Saved Roadmaps</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setTab('library');
+                            setProfileDropdownOpen(false);
+                          }}
+                          className="flex min-h-[40px] w-full items-center gap-2.5 rounded-xl px-3 text-left text-[14px] font-medium text-[var(--ink)] hover:bg-[var(--surface)]"
+                        >
+                          <BookOpen className="h-4 w-4" strokeWidth={1.75} />
+                          <span>Pattern Library</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            localStorage.removeItem('shadowshield_user');
+                            setUserProfile(null);
+                            setProfileDropdownOpen(false);
+                            setTab('home');
+                          }}
+                          className="flex min-h-[40px] w-full items-center gap-2.5 rounded-xl px-3 text-left text-[14px] font-medium text-red-600 hover:bg-red-50"
+                        >
+                          <LogOut className="h-4 w-4" strokeWidth={1.75} />
+                          <span>Sign Out</span>
+                        </button>
+                      </div>
+                    </div>
+                  </>
+                )}
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthNoticeMessage('Sign in or create a free account to unlock AI Document Verification, Safe Roadmaps & Scholarships.');
+                  setAuthModalOpen(true);
+                }}
+                className="ss-btn-primary py-2.5 px-5 text-[14px] font-bold"
+              >
+                Sign In
+              </button>
+            )}
+
+            {/* Mobile Menu Toggle */}
+            <button
+              type="button"
+              onClick={() => setMenuOpen((prev) => !prev)}
+              aria-label="Menu"
+              className="flex md:hidden min-h-[44px] min-w-[44px] items-center justify-center rounded-[14px] border border-[var(--line)] bg-[var(--surface)] text-[var(--ink)]"
+            >
+              {menuOpen ? <X className="h-6 w-6" strokeWidth={1.75} /> : <Menu className="h-6 w-6" strokeWidth={1.75} />}
+            </button>
+          </div>
+        </div>
+
+        {/* Mobile Dropdown Nav */}
+        {menuOpen && (
+          <nav aria-label="Mobile Navigation" className="border-t border-[var(--line)] bg-white p-4 space-y-2 md:hidden">
             <button
               type="button"
               onClick={() => {
-                setView('history');
+                setTab('home');
                 setMenuOpen(false);
               }}
-              aria-label={uiLang === 'ur' ? 'محفوظ تاریخچہ' : 'History'}
-              aria-current={view === 'history' ? 'page' : undefined}
-              className={`inline-flex min-h-[48px] items-center gap-2 rounded-[14px] border px-3.5 text-[14px] font-bold transition-colors ${
-                view === 'history'
-                  ? 'border-[var(--ink)] bg-[var(--highlight)] text-[var(--ink)]'
-                  : 'border-[var(--line)] bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--ink)]'
-              }`}
+              className="flex min-h-[44px] w-full items-center gap-3 rounded-xl px-3 text-[15px] font-bold text-[var(--ink)] hover:bg-[var(--surface)]"
             >
-              <Clock className="h-5 w-5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-              <span className="hidden sm:inline">
-                {uiLang === 'ur' ? 'تاریخچہ' : 'History'}
-              </span>
+              <span>Home</span>
             </button>
-
-            {/* Menu Button holding Pattern library and History */}
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => setMenuOpen((prev) => !prev)}
-                aria-label="Menu"
-                aria-expanded={menuOpen}
-                className="flex min-h-[48px] min-w-[48px] items-center justify-center rounded-[14px] border border-[var(--line)] bg-[var(--surface)] text-[var(--ink)] transition-colors hover:border-[var(--ink)]"
-              >
-                {menuOpen ? (
-                  <X className="h-6 w-6" strokeWidth={1.75} aria-hidden="true" />
-                ) : (
-                  <Menu className="h-6 w-6" strokeWidth={1.75} aria-hidden="true" />
-                )}
-              </button>
-
-              {menuOpen && (
-                <>
-                  <div
-                    className="fixed inset-0 z-40"
-                    onClick={() => setMenuOpen(false)}
-                    aria-hidden="true"
-                  />
-                  <div
-                    role="menu"
-                    className="ss-card absolute right-0 top-full z-50 mt-2 w-56 p-2 space-y-1"
-                  >
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => {
-                        setView('history');
-                        setMenuOpen(false);
-                      }}
-                      className="flex min-h-[48px] w-full items-center gap-3 rounded-xl px-3.5 text-left text-[15px] font-medium text-[var(--ink)] hover:bg-[#F3EDE3]"
-                    >
-                      <Clock className="h-5 w-5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                      <span>{uiLang === 'ur' ? 'تاریخچہ' : 'Saved history'}</span>
-                    </button>
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => {
-                        setView('library');
-                        setMenuOpen(false);
-                      }}
-                      className="flex min-h-[48px] w-full items-center gap-3 rounded-xl px-3.5 text-left text-[15px] font-medium text-[var(--ink)] hover:bg-[#F3EDE3]"
-                    >
-                      <BookOpen className="h-5 w-5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                      <span>Pattern library</span>
-                    </button>
-                    {view !== 'home' && (
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={handleGoHome}
-                        className="flex min-h-[48px] w-full items-center gap-3 rounded-xl px-3.5 text-left text-[15px] font-medium text-[var(--muted)] hover:bg-[#F3EDE3] hover:text-[var(--ink)]"
-                      >
-                        <span>Home</span>
-                      </button>
-                    )}
-                  </div>
-                </>
-              )}
-            </div>
-          </div>
-        </div>
+            <button
+              type="button"
+              onClick={() => {
+                requireAuthForTab('check');
+                setMenuOpen(false);
+              }}
+              className="flex min-h-[44px] w-full items-center justify-between rounded-xl px-3 text-[15px] font-bold text-[var(--ink)] hover:bg-[var(--surface)]"
+            >
+              <span>Verify Document</span>
+              {!userProfile && <Lock className="h-4 w-4 text-[var(--muted)]" />}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                requireAuthForTab('safe_path');
+                setMenuOpen(false);
+              }}
+              className="flex min-h-[44px] w-full items-center justify-between rounded-xl px-3 text-[15px] font-bold text-[var(--ink)] hover:bg-[var(--surface)]"
+            >
+              <span>Safe Opportunities</span>
+              {!userProfile && <Lock className="h-4 w-4 text-[var(--muted)]" />}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                requireAuthForTab('student_hub');
+                setMenuOpen(false);
+              }}
+              className="flex min-h-[44px] w-full items-center justify-between rounded-xl px-3 text-[15px] font-bold text-[var(--ink)] hover:bg-[var(--surface)]"
+            >
+              <span>Student & Scholarships</span>
+              {!userProfile && <Lock className="h-4 w-4 text-[var(--muted)]" />}
+            </button>
+          </nav>
+        )}
       </header>
 
-      <main className="mx-auto max-w-[1040px] px-4 py-6 sm:px-6 sm:py-8">
-        {view === 'history' ? (
+      <main className="mx-auto max-w-[1120px] px-4 py-6 sm:px-6 sm:py-8">
+        {tab === 'home' ? (
+          <Workflow3DShowcase
+            onGetStarted={() => requireAuthForTab('check')}
+            onExplore={() => requireAuthForTab('student_hub')}
+          />
+        ) : tab === 'student_hub' ? (
+          <StudentHubScreen
+            selectedCountry={selectedCountry}
+            onGoToOpportunities={() => requireAuthForTab('safe_path')}
+          />
+        ) : tab === 'check' ? (
+          <DocumentVerificationView selectedCountry={selectedCountry} />
+        ) : tab === 'history' ? (
           <HistoryScreen
             uiLang={uiLang}
-            onBackHome={() => setView('home')}
+            onBackHome={() => setTab('home')}
             onOpenCase={(hydratedCase) => {
               setReopenedRoadmap(null);
               openSavedCase(hydratedCase);
-              setView('check');
+              setTab('check');
             }}
             onOpenRoadmap={(roadmap, checks) => {
               setReopenedRoadmap({ roadmap, checks });
-              setView('safe_path');
+              setTab('safe_path');
             }}
           />
-        ) : view === 'library' ? (
-          <PatternLibraryPanel onBack={() => setView('home')} />
-        ) : view === 'safe_path' ? (
+        ) : tab === 'library' ? (
+          <PatternLibraryPanel onBack={() => setTab('home')} />
+        ) : tab === 'safe_path' ? (
           <SafePathFlow
             key={reopenedRoadmap ? reopenedRoadmap.roadmap.id : safePathInitialLang}
             initialLanguage={safePathInitialLang}
             initialSaved={reopenedRoadmap}
             onExitHome={handleGoHome}
-          />
-        ) : view === 'home' && !hasActiveCaseProgress ? (
-          <HomeScreen
-            uiLang={uiLang}
-            onSelectCheck={() => setView('check')}
-            onSelectSafePath={() => {
-              setReopenedRoadmap(null);
-              setView('safe_path');
-            }}
-            onPickDemo={handlePickDemo}
           />
         ) : activeCase.status === 'safety_halt' ? (
           <SafetySupportCard onStartOver={handleStartOver} />
@@ -440,6 +498,15 @@ function ShadowShieldShell() {
           <IntakeScreen onBackHome={handleGoHome} />
         )}
       </main>
+
+      <AuthModal
+        isOpen={authModalOpen}
+        onClose={() => setAuthModalOpen(false)}
+        onLoginSuccess={(profile) => {
+          setUserProfile(profile);
+          setAuthModalOpen(false);
+        }}
+      />
     </div>
   );
 }

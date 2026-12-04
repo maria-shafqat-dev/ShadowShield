@@ -60,12 +60,75 @@ export function levenshteinDistance(a: string, b: string): number {
   return dp[n];
 }
 
+const VERIFIED_SOVEREIGN_PORTALS = new Set<string>([
+  'canada.ca',
+  'gc.ca',
+  'gov.uk',
+  'ucas.com',
+  'ukri.org',
+  'make-it-in-germany.com',
+  'study-in-germany.de',
+  'daad.de',
+  'anerkennung-in-deutschland.de',
+  'auswaertiges-amt.de',
+  'europa.eu',
+  'ec.europa.eu',
+  'eures.europa.eu',
+  'u.ae',
+  'my.gov.sa',
+  'qiwa.sa',
+  'digiskills.pk',
+  'techdestination.com',
+  'fulbright.org',
+  'chevening.org',
+  'commonwealthscholarships.org',
+]);
+
+export function isOfficialAuthorityDomain(domain: string): boolean {
+  const d = normalizeDomain(domain);
+  if (!d) return false;
+  if (
+    d.endsWith('.gov') ||
+    /\.gov\.[a-z]{2,3}$/.test(d) ||
+    d.endsWith('.gop.pk') ||
+    d.endsWith('.gc.ca') ||
+    d.endsWith('.edu') ||
+    /\.edu\.[a-z]{2,3}$/.test(d) ||
+    /\.ac\.[a-z]{2,3}$/.test(d) ||
+    d.endsWith('.org') ||
+    /\.org\.[a-z]{2,3}$/.test(d) ||
+    d.endsWith('.int') ||
+    d.endsWith('.eu') ||
+    d.endsWith('.mil') ||
+    /\.gob\.[a-z]{2,3}$/.test(d) ||
+    /\.gouv\.[a-z]{2,3}$/.test(d) ||
+    /\.gv\.[a-z]{2,3}$/.test(d) ||
+    d.endsWith('.bund.de')
+  ) {
+    return true;
+  }
+
+  for (const portal of VERIFIED_SOVEREIGN_PORTALS) {
+    if (d === portal || d.endsWith(`.${portal}`)) {
+      return true;
+    }
+  }
+
+  return CURATED_PLATFORMS.some((c) => {
+    const cd = normalizeDomain(c.officialDomain);
+    return cd && (d === cd || d.endsWith(`.${cd}`));
+  });
+}
+
 export function classifyDomain(domain: string): DomainClass {
   const d = normalizeDomain(domain);
-  if (d.endsWith('.gov.pk')) return '.gov.pk';
+  if (d.endsWith('.gov.pk') || d.endsWith('.gop.pk')) return '.gov.pk';
   if (d.endsWith('.edu.pk')) return '.edu.pk';
   if (d.endsWith('.org.pk')) return '.org.pk';
   if (d.endsWith('.com.pk')) return '.com.pk';
+  if (d.endsWith('.gov') || /\.gov\.[a-z]{2,3}$/.test(d) || d.endsWith('.gc.ca')) return '.gov';
+  if (d.endsWith('.edu') || /\.edu\.[a-z]{2,3}$/.test(d) || /\.ac\.[a-z]{2,3}$/.test(d)) return '.edu';
+  if (d.endsWith('.org') || /\.org\.[a-z]{2,3}$/.test(d) || d.endsWith('.int')) return '.org';
   return 'other';
 }
 
@@ -139,12 +202,19 @@ export function checkPlatformAuthenticityCode(
       })
   );
 
+  const isOfficial = isOfficialAuthorityDomain(effectiveDomain);
+
   let trustTier: TrustTier = 'unconfirmed';
   if (!usesHttps || isLookalike) {
     trustTier = 'unconfirmed';
   } else if (
     matchesCurated ||
-    ((domainClass === '.gov.pk' || domainClass === '.edu.pk') && isGrounded)
+    ((domainClass === '.gov.pk' ||
+      domainClass === '.edu.pk' ||
+      domainClass === '.gov' ||
+      domainClass === '.edu' ||
+      isOfficial) &&
+      isGrounded)
   ) {
     trustTier = 'official_match';
   } else if (isGrounded && usesHttps) {
@@ -154,7 +224,7 @@ export function checkPlatformAuthenticityCode(
   return {
     ...platform,
     officialDomain: effectiveDomain || platform.officialDomain,
-    whyItMatches: sanitizeSafePathProse(platform.whyItMatches, 8),
+    whyItMatches: sanitizeSafePathProse(platform.whyItMatches, 12),
     usesHttps,
     domainClass,
     matchesCurated,
@@ -246,14 +316,34 @@ export function computeRoadmapDates(
     previousTime = targetMs;
 
     const computedDateIso = toIsoDateUtc(new Date(targetMs));
+    const phaseTitle = sanitizeSafePathProse(step.phaseTitle || step.title, 10);
+    const actionSummary = sanitizeSafePathProse(step.actionSummary || step.title, 50);
+    const requiredDocuments = (
+      step.requiredDocuments?.length ? step.requiredDocuments : step.whatYouNeed
+    )
+      .map((item) => sanitizeSafePathProse(item, 12))
+      .filter(Boolean)
+      .slice(0, 6);
+    const scamWarning = sanitizeSafePathProse(step.scamWarning || step.warningSign, 28);
+    const safeOfficialUrl = isValidHttpsUrl(step.officialUrl) ? step.officialUrl.trim() : '';
+
     return {
       ...step,
-      title: sanitizeSafePathProse(step.title, 6),
-      whatYouNeed: step.whatYouNeed
-        .map((item) => sanitizeSafePathProse(item, 8))
-        .filter(Boolean)
-        .slice(0, 3),
-      warningSign: sanitizeSafePathProse(step.warningSign, 8),
+      stepNumber: step.stepNumber || index + 1,
+      phaseTitle: phaseTitle || sanitizeSafePathProse(step.title, 10),
+      title: phaseTitle || sanitizeSafePathProse(step.title, 8),
+      estimatedTimeline:
+        sanitizeSafePathProse(step.estimatedTimeline || '', 6) ||
+        formatShortDate(computedDateIso),
+      actionSummary,
+      requiredDocuments,
+      whatYouNeed: requiredDocuments.slice(0, 4),
+      scamWarning,
+      warningSign: scamWarning,
+      officialPortalName: sanitizeSafePathProse(step.officialPortalName || '', 10),
+      officialUrl: safeOfficialUrl,
+      officialDomain: step.officialDomain ? normalizeDomain(step.officialDomain) : undefined,
+      isOfficialSource: Boolean(safeOfficialUrl && step.isOfficialSource !== false),
       computedDateIso,
       displayDateShort: formatShortDate(computedDateIso),
     };

@@ -11,6 +11,28 @@
   --moderate: #E5A000;
   --high: #E8590C;
   --veryhigh: #C92A2A;
+  --accent-from: #4F46E5;
+  --accent-to: #0EA5E9;
+}
+
+body.theme-indigo {
+  --accent-from: #4F46E5;
+  --accent-to: #0EA5E9;
+}
+
+body.theme-emerald {
+  --accent-from: #059669;
+  --accent-to: #14B8A6;
+}
+
+body.theme-coral {
+  --accent-from: #F97316;
+  --accent-to: #EC4899;
+}
+
+body.theme-violet {
+  --accent-from: #7C3AED;
+  --accent-to: #C026D3;
 }
 
 @theme {
@@ -51,8 +73,8 @@
   }
 
   ::selection {
-    background-color: #FFD84D;
-    color: #1C1917;
+    background-color: var(--highlight);
+    color: var(--ink);
   }
 
   html {
@@ -67,7 +89,7 @@
   }
 
   body {
-    background: linear-gradient(180deg, #FAF7F2 0%, #FFFFFF 100%);
+    background: linear-gradient(180deg, var(--paper) 0%, #FFFFFF 100%);
     background-attachment: fixed;
     color: var(--ink);
     min-height: 100vh;
@@ -95,20 +117,23 @@
   border: 1px solid var(--line);
   border-radius: 20px;
   box-shadow: 0 6px 24px rgba(28, 25, 23, 0.06);
+  backdrop-filter: blur(12px);
 }
 
 .ss-btn-primary {
   min-height: 52px;
   border-radius: 14px;
-  background-color: var(--ink);
-  color: var(--paper);
+  background: linear-gradient(135deg, var(--accent-from), var(--accent-to));
+  color: #FFFFFF;
   font-weight: 700;
-  transition: transform 200ms ease, background-color 200ms ease, opacity 200ms ease;
+  transition: transform 200ms ease, opacity 200ms ease, box-shadow 200ms ease;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
 }
 
 .ss-btn-primary:hover:not(:disabled) {
   transform: translateY(-2px);
-  background-color: #2E2925;
+  opacity: 0.95;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
 }
 
 .ss-btn-secondary {
@@ -116,7 +141,7 @@
   border-radius: 14px;
   background-color: var(--surface);
   color: var(--ink);
-  border: 1px solid var(--ink);
+  border: 1px solid var(--line);
   font-weight: 700;
   transition: transform 200ms ease, background-color 200ms ease;
 }
@@ -124,6 +149,7 @@
 .ss-btn-secondary:hover:not(:disabled) {
   transform: translateY(-2px);
   background-color: #F4EFE6;
+  border-color: var(--ink);
 }
 
 .font-urdu,

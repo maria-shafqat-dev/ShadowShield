@@ -21,8 +21,10 @@ export async function runSafePathPipeline(
   language: SafePathLanguage,
   onPhaseChange?: (phase: SafePathLoadingPhase) => void
 ): Promise<SafePathRunResult> {
-  const cityText = answers.city.trim();
-  if (cityText && checkSafetyGuard(cityText).triggered) {
+  const safetyProbe = [answers.city, answers.targetCountry, answers.skills, answers.budget]
+    .filter((v): v is string => typeof v === 'string' && v.trim().length > 0)
+    .join(' ');
+  if (safetyProbe && checkSafetyGuard(safetyProbe).triggered) {
     return { safetyHalt: true, result: null };
   }
 

@@ -26,8 +26,7 @@ export function metadataLoggerMiddleware(
 }
 
 /**
- * CORS restricted to the application's origin via ALLOWED_ORIGIN (comma-separated).
- * Falls back to APP_URL and local dev origin only when ALLOWED_ORIGIN is unset.
+ * CORS restricted to the application's own origin(s) and explicit ALLOWED_ORIGIN entries.
  */
 export function buildCorsMiddleware() {
   const rawAllowed = process.env.ALLOWED_ORIGIN?.trim() || '';
@@ -36,32 +35,50 @@ export function buildCorsMiddleware() {
     .map((o) => o.trim().replace(/\/$/, ''))
     .filter(Boolean);
 
-  const fallbackOrigins = [
-    process.env.APP_URL?.trim().replace(/\/$/, ''),
-    process.env.NODE_ENV !== 'production' ? 'http://localhost:3000' : undefined,
-    process.env.NODE_ENV !== 'production' ? 'http://127.0.0.1:3000' : undefined,
-  ].filter((v): v is string => Boolean(v));
+  const staticAllowList = new Set<string>(
+    [
+      ...envOrigins,
+      process.env.APP_URL?.trim().replace(/\/$/, ''),
+      'http://localhost:3000',
+      'http://127.0.0.1:3000',
+    ].filter((v): v is string => Boolean(v))
+  );
 
-  const allowList = new Set<string>(envOrigins.length > 0 ? envOrigins : fallbackOrigins);
+  return cors((req: Request, callback) => {
+    const origin = req.headers.origin;
+    // Allow same-origin / server-to-server / health probe requests without an Origin header
+    if (!origin) {
+      callback(null, { origin: true });
+      return;
+    }
 
-  return cors({
-    origin(origin, callback) {
-      // Allow same-origin / server-to-server / health probe requests without an Origin header
-      if (!origin) {
-        callback(null, true);
-        return;
-      }
-      const normalized = origin.trim().replace(/\/$/, '');
-      if (allowList.has(normalized)) {
-        callback(null, true);
-        return;
-      }
-      callback(new Error('Origin not allowed by CORS policy.'));
-    },
-    methods: ['GET', 'POST', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization'],
-    credentials: false,
-    maxAge: 600,
+    const normalized = origin.trim().replace(/\/$/, '');
+
+    // Allow requests whose Origin matches the server's own Host / X-Forwarded-Host
+    const forwardedHost = (req.headers['x-forwarded-host'] as string | undefined)
+      ?.split(',')[0]
+      ?.trim();
+    const directHost = req.headers.host?.trim();
+    const requestHosts = [forwardedHost, directHost].filter((h): h is string => Boolean(h));
+    const matchesSameHost = requestHosts.some(
+      (host) => normalized === `https://${host}` || normalized === `http://${host}`
+    );
+
+    const isAiStudioPreview =
+      /^https:\/\/ais-(?:dev|pre)-[a-z0-9-]+\.run\.app$/i.test(normalized);
+
+    if (matchesSameHost || staticAllowList.has(normalized) || isAiStudioPreview) {
+      callback(null, {
+        origin: true,
+        methods: ['GET', 'POST', 'OPTIONS'],
+        allowedHeaders: ['Content-Type', 'Authorization'],
+        credentials: false,
+        maxAge: 600,
+      });
+      return;
+    }
+
+    callback(new Error('Origin not allowed by CORS policy.'));
   });
 }
 

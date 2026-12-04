@@ -1,10 +1,14 @@
-import type { CuratedGoalCategory } from '../curatedPlatforms';
-import type { VerifiedFinding } from './case';
+export type CuratedGoalCategory =
+  | 'job'
+  | 'internship'
+  | 'admission'
+  | 'scholarship'
+  | 'visa'
+  | 'online_earning'
+  | 'govt_service';
 
 export type SafePathLanguage = 'en' | 'ur' | 'roman';
-
 export type SafePathGoalId = CuratedGoalCategory;
-
 export type SafePathFieldId =
   | 'it'
   | 'medical'
@@ -13,22 +17,33 @@ export type SafePathFieldId =
   | 'teaching'
   | 'skilled_work'
   | 'other';
-
 export type QuickDeadlinePreset = 'this_month' | 'three_months' | 'six_months' | 'this_year';
-
 export type EducationLevelId = 'matric' | 'intermediate' | 'bachelors' | 'masters';
 
 export interface SafePathAnswers {
   goal: SafePathGoalId | null;
   field: SafePathFieldId | null;
-  deadlineDate: string; // YYYY-MM-DD
+  deadlineDate: string;
   deadlinePreset: QuickDeadlinePreset | null;
   city: string;
+  targetCountry?: string;
+  skills?: string;
+  budget?: string;
   educationLevel: EducationLevelId | null;
 }
 
-export type DomainClass = '.gov.pk' | '.edu.pk' | '.org.pk' | '.com.pk' | 'other';
+export type SafePathStage = 'wizard' | 'loading' | 'roadmap' | 'error';
+export type SafePathLoadingPhase = 'scout' | 'authenticity' | 'planner';
 
+export type DomainClass =
+  | '.gov.pk'
+  | '.edu.pk'
+  | '.org.pk'
+  | '.com.pk'
+  | '.gov'
+  | '.edu'
+  | '.org'
+  | 'other';
 export type TrustTier = 'official_match' | 'likely_genuine' | 'unconfirmed';
 
 export interface GroundedPlatform {
@@ -64,6 +79,14 @@ export type RoadmapIconKey =
   | 'briefcase'
   | 'graduation-cap';
 
+export type RoadmapIconType =
+  | 'search'
+  | 'document'
+  | 'verify'
+  | 'apply'
+  | 'visa'
+  | 'flight';
+
 export interface RawRoadmapStep {
   id: string;
   icon: RoadmapIconKey;
@@ -72,16 +95,23 @@ export interface RawRoadmapStep {
   platformIndex?: number;
   daysBeforeDeadline: number;
   warningSign: string;
+  stepNumber: number;
+  phaseTitle: string;
+  estimatedTimeline: string;
+  actionSummary: string;
+  requiredDocuments: string[];
+  scamWarning: string;
+  officialPortalName: string;
+  officialUrl: string;
+  officialDomain?: string;
+  isOfficialSource?: boolean;
+  iconType: RoadmapIconType;
 }
 
 export interface RoadmapStep extends RawRoadmapStep {
-  computedDateIso: string; // YYYY-MM-DD computed in code
-  displayDateShort: string; // e.g. "18 Dec"
+  computedDateIso: string;
+  displayDateShort: string;
 }
-
-export type SafePathStage = 'wizard' | 'loading' | 'roadmap' | 'error';
-
-export type SafePathLoadingPhase = 'scout' | 'authenticity' | 'planner';
 
 export interface SafePathResult {
   platforms: VettedPlatform[];
@@ -89,30 +119,25 @@ export interface SafePathResult {
   steps: RoadmapStep[];
 }
 
-// ============================================================================
-// Step Verification Types
-// ============================================================================
-
 export type VerifyInputKind = 'text' | 'link' | 'screenshot';
-
 export type CheckStatus = 'pass' | 'warn' | 'fail';
 
 export interface LinkCheckItem {
   url: string;
   host: string;
   status: CheckStatus;
-  reason: string; // max 6 words
+  reason: string;
 }
 
 export interface LinkInspectorResult {
   status: CheckStatus;
-  reason: string; // max 6 words
+  reason: string;
   items: LinkCheckItem[];
 }
 
 export interface SenderCheckResult {
   status: CheckStatus;
-  reason: string; // max 6 words
+  reason: string;
   emailsFound: string[];
 }
 
@@ -120,9 +145,9 @@ export type ClaimCrossCheckStatus = 'matches' | 'differs' | 'cannot_confirm';
 
 export interface ClaimCheckItem {
   id: string;
-  claim: string; // max 8 words
+  claim: string;
   result: ClaimCrossCheckStatus;
-  sourceUrl?: string; // ONLY from grounding metadata
+  sourceUrl?: string;
 }
 
 export type StepSkepticVerdict = 'stands' | 'weakened' | 'dismissed';
@@ -132,7 +157,7 @@ export interface StepSkepticChallenge {
   targetType: 'claim' | 'link' | 'sender' | 'finding';
   label: string;
   verdict: StepSkepticVerdict;
-  innocentExplanation: string; // max 12 words
+  innocentExplanation: string;
 }
 
 export type TrafficLightColor = 'red' | 'amber' | 'green';
@@ -160,7 +185,7 @@ export interface StepVerificationRecord {
   extractedText: string | null;
   linkResult: LinkInspectorResult;
   senderResult: SenderCheckResult;
-  findings: VerifiedFinding[];
+  findings: import('./case').VerifiedFinding[];
   claims: ClaimCheckItem[];
   claimsSummaryReason: string;
   skepticChallenges: StepSkepticChallenge[];

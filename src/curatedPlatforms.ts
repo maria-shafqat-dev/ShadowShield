@@ -3,6 +3,7 @@ export type CuratedGoalCategory =
   | 'internship'
   | 'admission'
   | 'scholarship'
+  | 'visa'
   | 'online_earning'
   | 'govt_service';
 
@@ -180,11 +181,43 @@ export const CURATED_GOVT_SERVICE_PLATFORMS: CuratedPlatformEntry[] = [
   },
 ];
 
+export const CURATED_VISA_PLATFORMS: CuratedPlatformEntry[] = [
+  {
+    name: 'Bureau of Emigration & Overseas Employment',
+    category: 'visa',
+    officialDomain: 'beoe.gov.pk',
+    sourceUrl: 'https://beoe.gov.pk',
+    whyItMatches: 'Official overseas employment and protectorate verification in Pakistan',
+  },
+  {
+    name: 'Ministry of Foreign Affairs Attestation',
+    category: 'visa',
+    officialDomain: 'mofa.gov.pk',
+    sourceUrl: 'https://mofa.gov.pk',
+    whyItMatches: 'Official document apostille and embassy attestation service',
+  },
+  {
+    name: 'Overseas Employment Corporation',
+    category: 'visa',
+    officialDomain: 'oec.gov.pk',
+    sourceUrl: 'https://oec.gov.pk',
+    whyItMatches: 'Government-regulated overseas job and visa recruitment',
+  },
+  {
+    name: 'HEC Degree Attestation',
+    category: 'visa',
+    officialDomain: 'hec.gov.pk',
+    sourceUrl: 'https://www.hec.gov.pk',
+    whyItMatches: 'Official university degree verification for foreign visas',
+  },
+];
+
 export const CURATED_PLATFORMS: CuratedPlatformEntry[] = [
   ...CURATED_JOB_PLATFORMS,
   ...CURATED_INTERNSHIP_PLATFORMS,
   ...CURATED_ADMISSION_PLATFORMS,
   ...CURATED_SCHOLARSHIP_PLATFORMS,
+  ...CURATED_VISA_PLATFORMS,
   ...CURATED_ONLINE_EARNING_PLATFORMS,
   ...CURATED_GOVT_SERVICE_PLATFORMS,
 ];

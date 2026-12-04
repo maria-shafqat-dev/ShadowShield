@@ -139,7 +139,15 @@ export const reportRequestSchema = z.object({
 
 const safePathAnswersSchema = z.object({
   goal: z
-    .enum(['job', 'internship', 'admission', 'scholarship', 'online_earning', 'govt_service'])
+    .enum([
+      'job',
+      'internship',
+      'admission',
+      'scholarship',
+      'visa',
+      'online_earning',
+      'govt_service',
+    ])
     .nullable()
     .optional(),
   field: z
@@ -152,6 +160,9 @@ const safePathAnswersSchema = z.object({
     .nullable()
     .optional(),
   city: boundedTextSchema.optional().default('Peshawar'),
+  targetCountry: z.string().max(80).optional().default('Pakistan'),
+  skills: z.string().max(240).optional().default(''),
+  budget: z.string().max(120).optional().default(''),
   educationLevel: z
     .enum(['matric', 'intermediate', 'bachelors', 'masters'])
     .nullable()
@@ -171,15 +182,15 @@ export const safepathRoadmapSchema = z.object({
       z.object({
         name: z.string().max(160),
         officialDomain: z.string().max(160),
-        whyItMatches: z.string().max(300),
-        deadlineInfo: z.string().max(200).optional(),
-        sourceUrl: z.string().max(500),
+        whyItMatches: z.string().max(400),
+        deadlineInfo: z.string().max(240).optional(),
+        sourceUrl: z.string().max(600),
         groundingTitle: z.string().max(240).optional(),
         fromCuratedFallback: z.boolean().optional(),
       })
     )
-    .max(6),
-  groundedUris: z.array(z.string().max(500)).max(24).optional().default([]),
+    .max(8),
+  groundedUris: z.array(z.string().max(600)).max(32).optional().default([]),
 });
 
 export const verifyStepRequestSchema = z
@@ -199,23 +210,31 @@ export const verifyStepRequestSchema = z
         'briefcase',
         'graduation-cap',
       ]),
-      whatYouNeed: z.array(z.string().max(200)).max(5).optional().default([]),
+      whatYouNeed: z.array(z.string().max(240)).max(8).optional().default([]),
       platformIndex: z.number().int().min(0).max(10).optional(),
       daysBeforeDeadline: z.number().optional().default(0),
       computedDateIso: z.string().max(40).optional().default(''),
       displayDateShort: z.string().max(40).optional().default(''),
-      warningSign: z.string().max(200).optional().default(''),
+      warningSign: z.string().max(300).optional().default(''),
     }),
     platform: z
       .object({
         name: z.string().max(160),
         officialDomain: z.string().max(160),
-        sourceUrl: z.string().max(500),
+        sourceUrl: z.string().max(600),
       })
       .nullable()
       .optional(),
     goal: z
-      .enum(['job', 'internship', 'admission', 'scholarship', 'online_earning', 'govt_service'])
+      .enum([
+        'job',
+        'internship',
+        'admission',
+        'scholarship',
+        'visa',
+        'online_earning',
+        'govt_service',
+      ])
       .nullable()
       .optional(),
     language: z.enum(['en', 'ur', 'roman']).optional().default('en'),
@@ -229,3 +248,10 @@ export const verifyStepRequestSchema = z
       (val.inputKind !== 'screenshot' && val.textInput.trim().length > 0),
     'Provide text, a link, or a screenshot to verify.'
   );
+
+export const skillRoadmapSchema = z.object({
+  targetSkill: z.string().min(1).max(120),
+  level: z.enum(['Beginner', 'Intermediate', 'Advanced']).optional().default('Beginner'),
+  hoursPerWeek: z.string().max(80).optional().default('10 hours/week'),
+  goal: z.enum(['Internship', 'Freelancing', 'Job-Ready', 'Research']).optional().default('Job-Ready'),
+});

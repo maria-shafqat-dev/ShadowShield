@@ -1,16 +1,22 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
+  ArrowUpRight,
   Award,
+  BadgeCheck,
   Briefcase,
   Calendar,
   Check,
   CheckCircle2,
-  ExternalLink,
+  ChevronDown,
+  ChevronUp,
+  Clock,
+  FileCheck2,
   FileText,
   Flag,
+  Globe,
   GraduationCap,
-  MapPin,
+  Plane,
   RotateCcw,
   Search,
   Send,
@@ -22,12 +28,12 @@ import {
   UserCheck,
   Volume2,
   VolumeX,
-  X,
 } from 'lucide-react';
 import { SAFE_PATH_COPY, speakTextAloud, stopSpeaking } from '../i18n/safePathCopy';
 import { formatShortDate, isValidHttpsUrl } from '../safePathChecks';
 import type {
   RoadmapIconKey,
+  RoadmapIconType,
   RoadmapStep,
   SafePathAnswers,
   SafePathLanguage,
@@ -63,51 +69,70 @@ interface SafePathRoadmapProps {
   onExitHome: () => void;
 }
 
-function renderStepIcon(icon: RoadmapIconKey, cls = 'h-6 w-6') {
-  switch (icon) {
-    case 'file-text':
-      return <FileText className={cls} strokeWidth={1.75} aria-hidden="true" />;
+function renderTimelineIcon(
+  iconType: RoadmapIconType | undefined,
+  fallbackIcon: RoadmapIconKey,
+  cls = 'h-5 w-5'
+) {
+  switch (iconType) {
     case 'search':
-      return <Search className={cls} strokeWidth={1.75} aria-hidden="true" />;
+      return <Search className={cls} strokeWidth={2} aria-hidden="true" />;
+    case 'document':
+      return <FileText className={cls} strokeWidth={2} aria-hidden="true" />;
+    case 'verify':
+      return <ShieldCheck className={cls} strokeWidth={2} aria-hidden="true" />;
+    case 'apply':
+      return <Send className={cls} strokeWidth={2} aria-hidden="true" />;
+    case 'visa':
+      return <BadgeCheck className={cls} strokeWidth={2} aria-hidden="true" />;
+    case 'flight':
+      return <Plane className={cls} strokeWidth={2} aria-hidden="true" />;
+  }
+
+  switch (fallbackIcon) {
+    case 'file-text':
+      return <FileText className={cls} strokeWidth={2} aria-hidden="true" />;
+    case 'search':
+      return <Search className={cls} strokeWidth={2} aria-hidden="true" />;
     case 'user-check':
-      return <UserCheck className={cls} strokeWidth={1.75} aria-hidden="true" />;
+      return <UserCheck className={cls} strokeWidth={2} aria-hidden="true" />;
     case 'upload':
-      return <Upload className={cls} strokeWidth={1.75} aria-hidden="true" />;
+      return <Upload className={cls} strokeWidth={2} aria-hidden="true" />;
     case 'send':
-      return <Send className={cls} strokeWidth={1.75} aria-hidden="true" />;
+      return <Send className={cls} strokeWidth={2} aria-hidden="true" />;
     case 'calendar':
-      return <Calendar className={cls} strokeWidth={1.75} aria-hidden="true" />;
+      return <Calendar className={cls} strokeWidth={2} aria-hidden="true" />;
     case 'shield-alert':
-      return <ShieldAlert className={cls} strokeWidth={1.75} aria-hidden="true" />;
+      return <ShieldAlert className={cls} strokeWidth={2} aria-hidden="true" />;
     case 'award':
-      return <Award className={cls} strokeWidth={1.75} aria-hidden="true" />;
+      return <Award className={cls} strokeWidth={2} aria-hidden="true" />;
     case 'briefcase':
-      return <Briefcase className={cls} strokeWidth={1.75} aria-hidden="true" />;
+      return <Briefcase className={cls} strokeWidth={2} aria-hidden="true" />;
     case 'graduation-cap':
-      return <GraduationCap className={cls} strokeWidth={1.75} aria-hidden="true" />;
+      return <GraduationCap className={cls} strokeWidth={2} aria-hidden="true" />;
   }
 }
 
 function renderTrustBadge(tier: TrustTier, label: string) {
   if (tier === 'official_match') {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--low)] bg-[#E6F5EE] px-3 py-1 text-[14px] font-bold text-[#145338] whitespace-nowrap">
-        <ShieldCheck className="h-4 w-4 shrink-0 text-[#145338]" strokeWidth={1.75} aria-hidden="true" />
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--low)]/50 bg-[#E6F5EE] px-3 py-1 text-[13px] font-bold text-[#145338] whitespace-nowrap">
+        <ShieldCheck className="h-4 w-4 shrink-0 text-[#145338]" strokeWidth={2} aria-hidden="true" />
         <span>{label}</span>
       </span>
     );
   }
   if (tier === 'likely_genuine') {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--ink)]/35 bg-[var(--paper)] px-3 py-1 text-[14px] font-bold text-[var(--ink)] whitespace-nowrap">
-        <Shield className="h-4 w-4 shrink-0 text-[var(--ink)]" strokeWidth={1.75} aria-hidden="true" />
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--ink)]/25 bg-[var(--paper)] px-3 py-1 text-[13px] font-bold text-[var(--ink)] whitespace-nowrap">
+        <Shield className="h-4 w-4 shrink-0 text-[var(--ink)]" strokeWidth={2} aria-hidden="true" />
         <span>{label}</span>
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--moderate)] bg-[#FFF7DB] px-3 py-1 text-[14px] font-bold text-[#664400] whitespace-nowrap">
-      <ShieldQuestion className="h-4 w-4 shrink-0 text-[#664400]" strokeWidth={1.75} aria-hidden="true" />
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--moderate)] bg-[#FFF7DB] px-3 py-1 text-[13px] font-bold text-[#664400] whitespace-nowrap">
+      <ShieldQuestion className="h-4 w-4 shrink-0 text-[#664400]" strokeWidth={2} aria-hidden="true" />
       <span>{label}</span>
     </span>
   );
@@ -168,11 +193,32 @@ export function SafePathRoadmap({
 }: SafePathRoadmapProps) {
   const copy = SAFE_PATH_COPY[language];
   const [activeTab, setActiveTab] = useState<'roadmap' | 'checked'>('roadmap');
-  const [activeStep, setActiveStep] = useState<RoadmapStep | null>(null);
   const [verifyTargetStep, setVerifyTargetStep] = useState<RoadmapStep | null>(null);
   const [selectedVerifyRecord, setSelectedVerifyRecord] =
     useState<StepVerificationRecord | null>(null);
-  const [sheetSpeaking, setSheetSpeaking] = useState(false);
+  const [speakingStepId, setSpeakingStepId] = useState<string | null>(null);
+  const [checkedDocs, setCheckedDocs] = useState<Record<string, boolean>>({});
+  const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>(() => {
+    const initial: Record<string, boolean> = {};
+    if (result.steps[0]) {
+      initial[result.steps[0].id] = true;
+    }
+    if (result.steps[1]) {
+      initial[result.steps[1].id] = true;
+    }
+    return initial;
+  });
+
+  useEffect(() => {
+    setExpandedIds((prev) => {
+      if (Object.keys(prev).length > 0) return prev;
+      const next: Record<string, boolean> = {};
+      result.steps.slice(0, 2).forEach((s) => {
+        next[s.id] = true;
+      });
+      return next;
+    });
+  }, [result.steps]);
 
   const steps = result.steps;
   const platforms = result.platforms;
@@ -188,12 +234,24 @@ export function SafePathRoadmap({
   }, [verificationRecords]);
 
   const resolvePlatformForStep = (step: RoadmapStep | null): VettedPlatform | null => {
-    if (
-      step &&
-      typeof step.platformIndex === 'number' &&
-      platforms[step.platformIndex]
-    ) {
+    if (!step) return platforms[0] ?? null;
+    if (typeof step.platformIndex === 'number' && platforms[step.platformIndex]) {
       return platforms[step.platformIndex];
+    }
+    if (step.officialUrl && isValidHttpsUrl(step.officialUrl)) {
+      return {
+        name: step.officialPortalName || step.officialDomain || 'Official Portal',
+        category: answers.goal || 'job',
+        whyItMatches: step.phaseTitle || step.title,
+        officialDomain: step.officialDomain || '',
+        sourceUrl: step.officialUrl,
+        usesHttps: true,
+        domainClass: 'other',
+        matchesCurated: true,
+        isLookalike: false,
+        isGrounded: true,
+        trustTier: 'official_match',
+      };
     }
     return platforms[0] ?? null;
   };
@@ -203,78 +261,55 @@ export function SafePathRoadmap({
     [steps, doneIds]
   );
 
-  // First uncompleted step is "current" (highlight yellow + pin marker)
+  const progressRatio = steps.length > 0 ? Math.round((doneCount / steps.length) * 100) : 0;
+
+  // First uncompleted step is "current"
   const currentStepId = useMemo(() => {
     const firstPending = steps.find((s) => !doneIds[s.id]);
     return firstPending ? firstPending.id : null;
   }, [steps, doneIds]);
 
-  const toggleDone = (stepId: string) => {
-    onToggleDone(stepId);
+  const toggleExpandStep = (stepId: string) => {
+    setExpandedIds((prev) => ({ ...prev, [stepId]: !prev[stepId] }));
   };
 
-  // Winding road SVG geometry (20% / 80% horizontal offsets prevent label clipping on 375px screens)
-  const rowHeight = 188;
-  const topPad = 60;
-  const svgWidth = 360;
-  const svgHeight = Math.max(260, topPad * 2 + Math.max(0, steps.length - 1) * rowHeight);
-  const centerX = 180;
-  const waveOffset = 106;
+  const toggleDocCheckbox = (stepId: string, docIdx: number) => {
+    const key = `${stepId}::${docIdx}`;
+    setCheckedDocs((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
 
-  const stopPoints = steps.map((_, idx) => {
-    const x = idx % 2 === 0 ? centerX - waveOffset : centerX + waveOffset;
-    const y = topPad + idx * rowHeight;
-    return { x, y };
-  });
-
-  const roadPathD = useMemo(() => {
-    if (stopPoints.length === 0) return `M ${centerX} 20 L ${centerX} 200`;
-    let d = `M ${centerX} 8 C ${centerX} 24, ${stopPoints[0].x} ${stopPoints[0].y - 24}, ${stopPoints[0].x} ${stopPoints[0].y}`;
-    for (let i = 0; i < stopPoints.length - 1; i++) {
-      const p1 = stopPoints[i];
-      const p2 = stopPoints[i + 1];
-      const midY = (p1.y + p2.y) / 2;
-      d += ` C ${p1.x} ${midY}, ${p2.x} ${midY}, ${p2.x} ${p2.y}`;
-    }
-    const last = stopPoints[stopPoints.length - 1];
-    d += ` C ${last.x} ${last.y + 24}, ${centerX} ${svgHeight - 24}, ${centerX} ${svgHeight - 8}`;
-    return d;
-  }, [stopPoints, svgHeight]);
-
-  const screenSpeechText = useMemo(() => {
-    const stepSummary = steps
-      .map((s) => `${s.displayDateShort}: ${s.title}`)
-      .join('. ');
-    return `${copy.roadmapTitle}. ${copy.doneProgress(doneCount, steps.length)}. ${stepSummary}. ${copy.disclaimerLine}`;
-  }, [copy, doneCount, steps]);
-
-  const activePlatform: VettedPlatform | null =
-    activeStep &&
-    typeof activeStep.platformIndex === 'number' &&
-    platforms[activeStep.platformIndex]
-      ? platforms[activeStep.platformIndex]
-      : null;
-
-  const handleSpeakSheet = () => {
-    if (!activeStep) return;
-    if (sheetSpeaking) {
+  const handleSpeakStep = (step: RoadmapStep) => {
+    if (speakingStepId === step.id) {
       stopSpeaking();
-      setSheetSpeaking(false);
+      setSpeakingStepId(null);
       return;
     }
-    const parts = [
-      activeStep.title,
-      activeStep.displayDateShort,
-      `${copy.whatYouNeed}: ${activeStep.whatYouNeed.join(', ')}`,
-      activePlatform ? `${copy.officialPortal}: ${activePlatform.name}` : '',
-      `${copy.warningLabel}: ${activeStep.warningSign}`,
+    const title = step.phaseTitle || step.title;
+    const timeline = step.estimatedTimeline || step.displayDateShort;
+    const summary = step.actionSummary || '';
+    const docs = (step.requiredDocuments?.length ? step.requiredDocuments : step.whatYouNeed).join(', ');
+    const alert = step.scamWarning || step.warningSign;
+    const text = [
+      `${copy.timelineStepBadge(step.stepNumber || 1)}: ${title}`,
+      timeline,
+      summary,
+      `${copy.requiredDocumentsLabel}: ${docs}`,
+      `${copy.scamAlertLabel}: ${alert}`,
     ]
       .filter(Boolean)
       .join('. ');
-    setSheetSpeaking(true);
-    const ok = speakTextAloud(parts, language, () => setSheetSpeaking(false));
-    if (!ok) setSheetSpeaking(false);
+
+    setSpeakingStepId(step.id);
+    const ok = speakTextAloud(text, language, () => setSpeakingStepId(null));
+    if (!ok) setSpeakingStepId(null);
   };
+
+  const screenSpeechText = useMemo(() => {
+    const stepSummary = steps
+      .map((s) => `${s.estimatedTimeline || s.displayDateShort}: ${s.phaseTitle || s.title}`)
+      .join('. ');
+    return `${copy.roadmapTitle}. ${copy.doneProgress(doneCount, steps.length)}. ${stepSummary}. ${copy.disclaimerLine}`;
+  }, [copy, doneCount, steps]);
 
   if (selectedVerifyRecord) {
     return (
@@ -329,16 +364,16 @@ export function SafePathRoadmap({
       <div
         role="tablist"
         aria-label={copy.roadmapTitle}
-        className="ss-card flex items-center gap-2 p-1.5 w-full sm:w-fit"
+        className="flex items-center gap-2 rounded-[18px] border border-white/80 bg-white/80 p-1.5 shadow-xs backdrop-blur-md w-full sm:w-fit"
       >
         <button
           type="button"
           role="tab"
           aria-selected={activeTab === 'roadmap'}
           onClick={() => setActiveTab('roadmap')}
-          className={`flex-1 sm:flex-initial min-h-[48px] rounded-[14px] px-5 text-[15px] font-bold transition-colors whitespace-nowrap ${
+          className={`flex-1 sm:flex-initial min-h-[46px] rounded-[14px] px-5 text-[15px] font-bold transition-colors whitespace-nowrap ${
             activeTab === 'roadmap'
-              ? 'bg-[var(--highlight)] text-[var(--ink)]'
+              ? 'bg-[var(--highlight)] text-[var(--ink)] shadow-2xs'
               : 'text-[var(--muted)] hover:text-[var(--ink)]'
           }`}
         >
@@ -350,14 +385,14 @@ export function SafePathRoadmap({
           role="tab"
           aria-selected={activeTab === 'checked'}
           onClick={() => setActiveTab('checked')}
-          className={`flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 min-h-[48px] rounded-[14px] px-5 text-[15px] font-bold transition-colors whitespace-nowrap ${
+          className={`flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 min-h-[46px] rounded-[14px] px-5 text-[15px] font-bold transition-colors whitespace-nowrap ${
             activeTab === 'checked'
-              ? 'bg-[var(--highlight)] text-[var(--ink)]'
+              ? 'bg-[var(--highlight)] text-[var(--ink)] shadow-2xs'
               : 'text-[var(--muted)] hover:text-[var(--ink)]'
           }`}
         >
           <span>{copy.checkedStepsTab}</span>
-          <span className="rounded-full bg-[var(--ink)] px-2 py-0.5 font-mono text-[14px] font-bold tabular-nums text-[var(--paper)]">
+          <span className="rounded-full bg-[var(--ink)] px-2 py-0.5 font-mono text-[13px] font-bold tabular-nums text-[var(--paper)]">
             {verificationRecords.length}
           </span>
         </button>
@@ -371,31 +406,71 @@ export function SafePathRoadmap({
         />
       ) : (
         <>
-          {/* Top Progress Header */}
-          <section className="ss-card flex flex-wrap items-center justify-between gap-4 p-5 sm:p-6">
-            <div className="flex items-center gap-4">
-              <ProgressRing done={doneCount} total={steps.length} />
-              <div>
-                <h1 className="text-[28px] font-extrabold leading-tight text-[var(--ink)]">
-                  {copy.roadmapTitle}
-                </h1>
-                <p className="text-[15px] font-bold text-[#145338]">
-                  {copy.doneProgress(doneCount, steps.length)}
-                </p>
+          {/* Top Glassmorphic Progress Header + Profile Summary */}
+          <section className="rounded-[24px] border border-white/90 bg-gradient-to-br from-white/90 via-white/80 to-[#FFFDF8]/85 p-5 sm:p-7 shadow-sm backdrop-blur-md space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-4">
+                <ProgressRing done={doneCount} total={steps.length} />
+                <div className="space-y-1">
+                  <h1 className="text-[26px] sm:text-[30px] font-extrabold leading-tight text-[var(--ink)]">
+                    {copy.roadmapTitle}
+                  </h1>
+                  <p className="text-[15px] font-bold text-[#145338]">
+                    {copy.doneProgress(doneCount, steps.length)}
+                  </p>
+                </div>
               </div>
+
+              <button
+                type="button"
+                onClick={onStartOver}
+                className="ss-btn-secondary inline-flex items-center gap-2 px-5 text-[15px] whitespace-nowrap"
+              >
+                <RotateCcw className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                <span>{copy.startOver}</span>
+              </button>
             </div>
 
-            <button
-              type="button"
-              onClick={onStartOver}
-              className="ss-btn-secondary inline-flex items-center gap-2 px-5 text-[15px] whitespace-nowrap"
-            >
-              <RotateCcw className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
-              <span>{copy.startOver}</span>
-            </button>
+            {/* Profile Context Chips */}
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] bg-[#FFF9DB]/80 px-3 py-1 text-[13px] font-bold text-[var(--ink)]">
+                {renderGoalIcon(answers.goal, 'h-4 w-4')}
+                <span>{answers.goal ? copy.goals[answers.goal] : 'Opportunity'}</span>
+              </span>
+
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] bg-[#E6F5EE]/80 px-3 py-1 text-[13px] font-bold text-[#145338]">
+                <Globe className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                <span>{(answers.targetCountry ?? '').trim() || 'Pakistan'}</span>
+              </span>
+
+              {answers.field && (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] bg-white/90 px-3 py-1 text-[13px] font-bold text-[var(--ink)]">
+                  <span>{copy.fields[answers.field]}</span>
+                </span>
+              )}
+
+              {answers.educationLevel && (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] bg-white/90 px-3 py-1 text-[13px] font-bold text-[var(--ink)]">
+                  <GraduationCap className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                  <span>{copy.education[answers.educationLevel]}</span>
+                </span>
+              )}
+
+              {answers.skills && answers.skills.trim() && (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] bg-white/90 px-3 py-1 text-[13px] font-bold text-[var(--ink)]">
+                  <span>{answers.skills.trim()}</span>
+                </span>
+              )}
+
+              {answers.budget && answers.budget.trim() && (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] bg-white/90 px-3 py-1 text-[13px] font-bold text-[var(--ink)]">
+                  <span>{answers.budget.trim()}</span>
+                </span>
+              )}
+            </div>
           </section>
 
-          <section className="ss-card p-4 sm:p-5">
+          <section className="rounded-[20px] border border-white/85 bg-white/80 p-4 sm:p-5 shadow-xs backdrop-blur-md">
             <SaveHistoryToggle
               checked={saveToHistory}
               isSaving={isSavingHistory}
@@ -427,476 +502,436 @@ export function SafePathRoadmap({
             />
           </section>
 
-      {/* Hero: Winding SVG Vertical Roadmap */}
-      <section
-        aria-label={copy.roadmapTitle}
-        className="ss-card p-5 sm:p-8"
-      >
-        {/* Start Flag */}
-        <div className="mx-auto flex max-w-xs items-center justify-center gap-3 rounded-[16px] border border-[var(--ink)] bg-[var(--paper)] px-4 py-3">
-          <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--highlight)] text-[var(--ink)]">
-            {renderGoalIcon(answers.goal, 'h-5 w-5')}
-          </span>
-          <div>
-            <span className="block text-[14px] font-medium text-[var(--muted)]">
-              {copy.startLabel}
-            </span>
-            <span className="block text-[16px] font-bold text-[var(--ink)]">
-              {answers.goal ? copy.goals[answers.goal] : ''}
-            </span>
-          </div>
-        </div>
-
-        {/* Vertical Winding Road Container */}
-        <div className="relative mx-auto my-5 w-full max-w-xl" style={{ height: `${svgHeight}px` }}>
-          <svg
-            viewBox={`0 0 ${svgWidth} ${svgHeight}`}
-            preserveAspectRatio="none"
-            className="h-full w-full"
-            aria-hidden="true"
+          {/* HERO: Light-Mode Glassmorphic Vertical Timeline */}
+          <section
+            aria-label={copy.roadmapTitle}
+            className="relative overflow-hidden rounded-[28px] border border-white/90 bg-gradient-to-b from-white/85 via-[#FAF7F2]/90 to-white/85 p-5 sm:p-8 shadow-sm backdrop-blur-md"
           >
-            <path
-              d={roadPathD}
-              fill="none"
-              stroke="#E8E1D6"
-              strokeWidth="28"
-              strokeLinecap="round"
+            {/* Soft Ambient Gradient Glows */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -top-20 end-0 h-56 w-56 rounded-full bg-[#FFD84D]/18 blur-3xl"
             />
-            <path
-              d={roadPathD}
-              fill="none"
-              stroke="#EFE8DC"
-              strokeWidth="22"
-              strokeLinecap="round"
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute bottom-0 start-0 h-56 w-56 rounded-full bg-[#2F9E6E]/12 blur-3xl"
             />
-            <path
-              d={roadPathD}
-              fill="none"
-              stroke="#B8B0A6"
-              strokeWidth="2.5"
-              strokeDasharray="10 10"
-              strokeLinecap="round"
-            />
-          </svg>
 
-          {/* Milestone Stops Positioned Along the Winding Road */}
-          {steps.map((step, index) => {
-            const pt = stopPoints[index];
-            const isDone = Boolean(doneIds[step.id]);
-            const isCurrent = step.id === currentStepId;
-            const alignRightCard = index % 2 === 0;
-            const latestCheck = latestRecordByStepId[step.id];
-
-            const circleClass = isDone
-              ? 'border-[var(--low)] bg-[var(--low)] text-white shadow-sm'
-              : isCurrent
-                ? 'border-[var(--ink)] bg-[var(--highlight)] text-[var(--ink)] ring-4 ring-[var(--highlight)]/45 shadow-sm'
-                : 'border-[var(--line)] bg-[var(--surface)] text-[var(--muted)]';
-
-            const stampBadgeStyle =
-              latestCheck?.trafficLight.light === 'green'
-                ? 'border-[var(--low)] bg-[#E6F5EE] text-[#145338]'
-                : latestCheck?.trafficLight.light === 'amber'
-                  ? 'border-[var(--moderate)] bg-[#FFF7DB] text-[#664400]'
-                  : 'border-[var(--veryhigh)] bg-[#FCE8E8] text-[#8C1616]';
-
-            return (
-              <div
-                key={step.id}
-                style={{
-                  top: `${pt.y}px`,
-                  left: `${(pt.x / svgWidth) * 100}%`,
-                  transform: 'translate(-50%, -50%)',
-                }}
-                className="absolute z-10 flex items-center"
-              >
-                {/* Circular Stop Button */}
-                <div className="relative">
-                  {isCurrent && (
-                    <span
-                      aria-hidden="true"
-                      className="absolute -top-6 left-1/2 -translate-x-1/2 flex h-7 w-7 items-center justify-center rounded-full bg-[var(--ink)] text-[var(--highlight)] shadow-sm"
-                    >
-                      <MapPin className="h-4 w-4" strokeWidth={1.75} />
-                    </span>
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={() => setActiveStep(step)}
-                    aria-label={`${step.displayDateShort}: ${step.title}`}
-                    className={`flex h-14 w-14 items-center justify-center rounded-full border-2 transition-transform hover:scale-105 ${circleClass}`}
-                  >
-                    {isDone ? (
-                      <Check className="h-6 w-6" strokeWidth={2.25} aria-hidden="true" />
-                    ) : (
-                      renderStepIcon(step.icon, 'h-6 w-6')
-                    )}
-                  </button>
-                </div>
-
-                {/* Date Sign + Title + Quick Done / Check Actions */}
-                <div
-                  className={`absolute top-1/2 -translate-y-1/2 w-48 sm:w-60 ${
-                    alignRightCard ? 'left-16' : 'right-16 text-end'
-                  }`}
-                >
-                  <button
-                    type="button"
-                    onClick={() => setActiveStep(step)}
-                    className="w-full rounded-[16px] border border-[var(--line)] bg-[var(--surface)] p-3 text-start shadow-sm transition-colors hover:border-[var(--ink)]"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-1.5">
-                      <span className="inline-block rounded-lg bg-[var(--paper)] px-2 py-0.5 font-mono text-[14px] font-bold tabular-nums text-[var(--ink)]">
-                        {step.displayDateShort}
-                      </span>
-                      {latestCheck && (
-                        <span
-                          className={`inline-flex items-center rounded-full border border-dashed px-2 py-0.5 text-[14px] font-bold ${stampBadgeStyle}`}
-                        >
-                          {latestCheck.trafficLight.light === 'green'
-                            ? copy.verifyStep.stampChecked
-                            : copy.verifyStep.stampAttention}
-                        </span>
-                      )}
-                    </div>
-                    <span className="mt-1 block text-[14px] font-bold leading-snug text-[var(--ink)] line-clamp-2">
-                      {step.title}
-                    </span>
-                  </button>
-
-                  <div
-                    className={`mt-1.5 flex flex-wrap items-center gap-1.5 ${
-                      alignRightCard ? 'justify-start' : 'justify-end'
-                    }`}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => toggleDone(step.id)}
-                      className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-2.5 py-1 text-[14px] font-bold transition-colors ${
-                        isDone
-                          ? 'border-[var(--low)] bg-[#E6F5EE] text-[#145338]'
-                          : 'border-[var(--line)] bg-[var(--paper)] text-[var(--ink)] hover:border-[var(--ink)]'
-                      }`}
-                    >
-                      <CheckCircle2 className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                      <span>{isDone ? copy.completedLabel : copy.markAsDone}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (latestCheck) {
-                          setSelectedVerifyRecord(latestCheck);
-                        } else {
-                          setVerifyTargetStep(step);
-                        }
-                      }}
-                      className="inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-[var(--ink)] bg-[#FFF9DB] px-2.5 py-1 text-[14px] font-bold text-[var(--ink)] hover:bg-[var(--highlight)]"
-                    >
-                      <ShieldCheck className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                      <span>
-                        {latestCheck
-                          ? copy.verifyStep.viewResultBtn
-                          : copy.verifyStep.checkReceivedBtn}
-                      </span>
-                    </button>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Finish Flag */}
-        <div className="mx-auto flex max-w-xs items-center justify-center gap-3 rounded-[16px] border border-[var(--low)] bg-[#E6F5EE] px-4 py-3">
-          <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--low)] text-white">
-            <Flag className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
-          </span>
-          <div>
-            <span className="block text-[14px] font-bold text-[#145338]">
-              {copy.finishLabel}
-            </span>
-            <span className="block font-mono text-[16px] font-bold tabular-nums text-[var(--ink)]">
-              {formatShortDate(answers.deadlineDate)}
-            </span>
-          </div>
-        </div>
-      </section>
-
-      {/* Platforms Found Section */}
-      <section aria-labelledby="platforms-heading" className="space-y-4">
-        <h2 id="platforms-heading" className="text-[28px] font-bold leading-tight text-[var(--ink)]">
-          {copy.platformsTitle}
-        </h2>
-
-        {result.usedCuratedFallback && (
-          <div className="rounded-[16px] border border-[var(--moderate)] bg-[#FFF7DB] px-4 py-3 text-[15px] font-medium text-[#664400]">
-            {platforms.length > 0 ? copy.fallbackNotice : copy.noPlatformsNotice}
-          </div>
-        )}
-
-        {platforms.length > 0 && (
-          <div className="grid gap-4 sm:grid-cols-2">
-            {platforms.map((platform, idx) => (
-              <article
-                key={`${platform.sourceUrl}-${idx}`}
-                className="ss-card flex flex-col justify-between gap-4 p-6"
-              >
-                <div className="space-y-2.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="text-[20px] font-bold text-[var(--ink)]">
-                      {platform.name}
-                    </h3>
-                    {renderTrustBadge(
-                      platform.trustTier,
-                      copy.tiers[platform.trustTier]
-                    )}
-                  </div>
-
-                  <p className="font-mono text-[14px] text-[var(--muted)]">
-                    {platform.officialDomain}
-                  </p>
-
-                  <p className="text-[16px] text-[var(--ink)] line-clamp-2">
-                    {platform.whyItMatches}
-                  </p>
-
-                  {platform.concern && (
-                    <span className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--moderate)] bg-[#FFF7DB] px-3 py-1.5 text-[14px] font-bold text-[#664400]">
-                      <AlertTriangle className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                      <span>{platform.concern}</span>
-                    </span>
-                  )}
-                </div>
-
-                {isValidHttpsUrl(platform.sourceUrl) && (
-                  <a
-                    href={platform.sourceUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="ss-btn-primary inline-flex items-center justify-center gap-2 px-5 text-[16px] whitespace-nowrap"
-                  >
-                    <span>{copy.openOfficialSite}</span>
-                    <ExternalLink className="h-5 w-5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                  </a>
-                )}
-              </article>
-            ))}
-          </div>
-        )}
-      </section>
-
-      <FooterDisclaimer
-        label={copy.disclaimerLine}
-        fullNote={copy.disclaimerLine}
-      />
-        </>
-      )}
-
-      {/* Bottom Sheet Modal for Selected Stop */}
-      {activeStep && (
-        <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-[#1C1917]/45 backdrop-blur-xs sm:items-center sm:p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label={activeStep.title}
-          onClick={() => {
-            stopSpeaking();
-            setSheetSpeaking(false);
-            setActiveStep(null);
-          }}
-        >
-          <div
-            dir={copy.dir}
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg rounded-t-[24px] border border-[var(--line)] bg-[var(--surface)] p-6 pb-8 shadow-2xl sm:rounded-[24px] space-y-5 max-h-[88vh] overflow-y-auto"
-          >
-            <div className="mx-auto h-1.5 w-12 rounded-full bg-[var(--line)] sm:hidden" />
-
-            {/* Sheet Header */}
-            <div className="flex items-start justify-between gap-3">
+            {/* Start Anchor */}
+            <div className="relative z-10 mb-6 flex flex-wrap items-center justify-between gap-3 rounded-[18px] border border-[var(--line)] bg-white/90 px-4 py-3.5 shadow-2xs backdrop-blur-sm">
               <div className="flex items-center gap-3">
-                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[var(--line)] bg-[var(--paper)] text-[var(--ink)]">
-                  {renderStepIcon(activeStep.icon, 'h-6 w-6')}
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#FFD84D] to-[#F4C430] text-[var(--ink)] shadow-2xs">
+                  {renderGoalIcon(answers.goal, 'h-5 w-5')}
                 </span>
                 <div>
-                  <span className="font-mono text-[14px] font-bold tabular-nums text-[var(--muted)]">
-                    {activeStep.displayDateShort}
+                  <span className="block text-[12px] font-bold uppercase tracking-wide text-[var(--muted)]">
+                    {copy.startLabel}
                   </span>
-                  <h3 className="text-[20px] font-bold text-[var(--ink)]">
-                    {activeStep.title}
-                  </h3>
+                  <span className="block text-[16px] font-bold text-[var(--ink)]">
+                    {answers.goal ? copy.goals[answers.goal] : copy.roadmapTitle}
+                    {answers.targetCountry ? ` · ${answers.targetCountry}` : ''}
+                  </span>
                 </div>
               </div>
 
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={handleSpeakSheet}
-                  aria-label={sheetSpeaking ? copy.stopListening : copy.listen}
-                  className={`flex min-h-[48px] min-w-[48px] items-center justify-center rounded-xl border transition-colors ${
-                    sheetSpeaking
-                      ? 'border-[var(--ink)] bg-[var(--highlight)] text-[var(--ink)]'
-                      : 'border-[var(--line)] bg-[var(--paper)] text-[var(--ink)] hover:border-[var(--ink)]'
-                  }`}
-                >
-                  {sheetSpeaking ? (
-                    <VolumeX className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
-                  ) : (
-                    <Volume2 className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
-                  )}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    stopSpeaking();
-                    setSheetSpeaking(false);
-                    setActiveStep(null);
-                  }}
-                  aria-label="Close"
-                  className="flex min-h-[48px] min-w-[48px] items-center justify-center rounded-xl text-[var(--ink)] hover:bg-[var(--paper)]"
-                >
-                  <X className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
-                </button>
+              <div className="flex items-center gap-2 rounded-full border border-[var(--line)] bg-[var(--paper)] px-3.5 py-1.5 text-[13px] font-bold text-[var(--ink)]">
+                <Flag className="h-4 w-4 text-[#2F9E6E]" strokeWidth={2} aria-hidden="true" />
+                <span>{copy.finishLabel}:</span>
+                <span className="font-mono tabular-nums">
+                  {formatShortDate(answers.deadlineDate)}
+                </span>
               </div>
             </div>
 
-            {/* What You Need */}
-            <div className="space-y-2.5">
-              <h4 className="text-[14px] font-bold text-[var(--muted)]">
-                {copy.whatYouNeed}
-              </h4>
-              <ul className="space-y-2">
-                {activeStep.whatYouNeed.map((item) => (
-                  <li
-                    key={item}
-                    className="flex items-center gap-3 rounded-[14px] border border-[var(--line)] bg-[var(--paper)] px-4 py-3 text-[15px] font-medium text-[var(--ink)]"
-                  >
-                    <CheckCircle2
-                      className="h-5 w-5 shrink-0 text-[var(--low)]"
-                      strokeWidth={1.75}
-                      aria-hidden="true"
-                    />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
+            {/* Vertical Timeline Rail & Interactive Milestone Cards */}
+            <div className="relative ps-14 sm:ps-16 space-y-5">
+              {/* Solid Vertical Gradient Track */}
+              <div
+                aria-hidden="true"
+                className="absolute top-4 bottom-4 start-[20px] sm:start-[22px] w-1.5 rounded-full bg-gradient-to-b from-[#2F9E6E]/35 via-[#FFD84D]/55 to-[#E5D9C5]"
+              />
+              {/* Completed Gradient Progress Overlay */}
+              <div
+                aria-hidden="true"
+                style={{ height: `${progressRatio}%` }}
+                className="absolute top-4 start-[20px] sm:start-[22px] w-1.5 rounded-full bg-gradient-to-b from-[#2F9E6E] to-[#1D7A52] transition-all duration-500"
+              />
+
+              {steps.map((step, index) => {
+                const stepNum = step.stepNumber || index + 1;
+                const phaseTitle = step.phaseTitle || step.title;
+                const timelineText = step.estimatedTimeline || step.displayDateShort;
+                const summaryText = step.actionSummary || '';
+                const docsList =
+                  step.requiredDocuments && step.requiredDocuments.length > 0
+                    ? step.requiredDocuments
+                    : step.whatYouNeed;
+                const scamText = step.scamWarning || step.warningSign;
+                const portalUrl = step.officialUrl && isValidHttpsUrl(step.officialUrl)
+                  ? step.officialUrl
+                  : '';
+                const portalName = step.officialPortalName || step.officialDomain || '';
+                const isOfficial = Boolean(portalUrl && step.isOfficialSource !== false);
+
+                const isDone = Boolean(doneIds[step.id]);
+                const isCurrent = step.id === currentStepId;
+                const isExpanded = Boolean(expandedIds[step.id]);
+                const latestCheck = latestRecordByStepId[step.id];
+                const isSpeaking = speakingStepId === step.id;
+
+                const docsReadyCount = docsList.filter((_, dIdx) =>
+                  Boolean(checkedDocs[`${step.id}::${dIdx}`])
+                ).length;
+
+                const nodeStyle = isDone
+                  ? 'border-white bg-gradient-to-br from-[#2F9E6E] to-[#1E7B52] text-white shadow-md ring-4 ring-[#2F9E6E]/20'
+                  : isCurrent
+                    ? 'border-[var(--ink)] bg-gradient-to-br from-[#FFE066] to-[#FFD84D] text-[var(--ink)] shadow-md ring-4 ring-[#FFD84D]/45'
+                    : 'border-[var(--line)] bg-white text-[var(--ink)] shadow-sm';
+
+                const cardStyle = isDone
+                  ? 'border-[#2F9E6E]/45 bg-gradient-to-br from-white/95 to-[#F1FAF5]/85'
+                  : isCurrent
+                    ? 'border-[var(--ink)]/35 bg-gradient-to-br from-white/95 via-[#FFFDF5]/95 to-[#FFF8DC]/70 shadow-md'
+                    : 'border-white/90 bg-white/80 hover:border-[var(--ink)]/25';
+
+                const stampBadgeStyle =
+                  latestCheck?.trafficLight.light === 'green'
+                    ? 'border-[var(--low)] bg-[#E6F5EE] text-[#145338]'
+                    : latestCheck?.trafficLight.light === 'amber'
+                      ? 'border-[var(--moderate)] bg-[#FFF7DB] text-[#664400]'
+                      : 'border-[var(--veryhigh)] bg-[#FCE8E8] text-[#8C1616]';
+
+                return (
+                  <article key={step.id} className="relative">
+                    {/* Timeline Milestone Node */}
+                    <button
+                      type="button"
+                      onClick={() => toggleExpandStep(step.id)}
+                      aria-label={`${copy.timelineStepBadge(stepNum)}: ${phaseTitle}`}
+                      className={`absolute -start-14 sm:-start-16 top-5 z-10 flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full border-2 transition-transform hover:scale-105 ${nodeStyle}`}
+                    >
+                      {isDone ? (
+                        <Check className="h-5 w-5 sm:h-6 sm:w-6" strokeWidth={2.5} aria-hidden="true" />
+                      ) : (
+                        renderTimelineIcon(step.iconType, step.icon, 'h-5 w-5 sm:h-6 sm:w-6')
+                      )}
+                    </button>
+
+                    {/* Expandable Glassmorphic Step Card */}
+                    <div
+                      className={`rounded-[22px] border backdrop-blur-md transition-all duration-200 ${cardStyle}`}
+                    >
+                      {/* Clickable Accordion Header */}
+                      <button
+                        type="button"
+                        aria-expanded={isExpanded}
+                        onClick={() => toggleExpandStep(step.id)}
+                        className="flex w-full items-start justify-between gap-3 p-5 text-start"
+                      >
+                        <div className="min-w-0 flex-1 space-y-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span
+                              className={`inline-flex items-center rounded-full px-3 py-0.5 text-[13px] font-extrabold ${
+                                isDone
+                                  ? 'bg-[#E6F5EE] text-[#145338]'
+                                  : isCurrent
+                                    ? 'bg-[var(--highlight)] text-[var(--ink)]'
+                                    : 'bg-[var(--paper)] text-[var(--ink)] border border-[var(--line)]'
+                              }`}
+                            >
+                              {copy.timelineStepBadge(stepNum)}
+                            </span>
+
+                            <span className="inline-flex items-center gap-1 rounded-full border border-[var(--line)] bg-white/90 px-3 py-0.5 font-mono text-[13px] font-bold text-[var(--muted)]">
+                              <Clock className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                              <span>{timelineText}</span>
+                            </span>
+
+                            {step.displayDateShort && (
+                              <span className="rounded-full bg-[var(--paper)] px-2.5 py-0.5 font-mono text-[12px] font-bold tabular-nums text-[var(--muted)]">
+                                {step.displayDateShort}
+                              </span>
+                            )}
+
+                            {isOfficial && (
+                              <span className="inline-flex items-center gap-1 rounded-full border border-[#2F9E6E]/40 bg-[#E6F5EE] px-2.5 py-0.5 text-[12px] font-bold text-[#145338]">
+                                <ShieldCheck className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                                <span>{copy.officialSourceBadge}</span>
+                              </span>
+                            )}
+
+                            {latestCheck && (
+                              <span
+                                className={`inline-flex items-center rounded-full border border-dashed px-2.5 py-0.5 text-[12px] font-bold ${stampBadgeStyle}`}
+                              >
+                                {latestCheck.trafficLight.light === 'green'
+                                  ? copy.verifyStep.stampChecked
+                                  : copy.verifyStep.stampAttention}
+                              </span>
+                            )}
+                          </div>
+
+                          <h2 className="text-[19px] sm:text-[21px] font-extrabold leading-snug text-[var(--ink)]">
+                            {phaseTitle}
+                          </h2>
+
+                          {!isExpanded && summaryText && (
+                            <p className="text-[15px] text-[var(--muted)] line-clamp-2">
+                              {summaryText}
+                            </p>
+                          )}
+                        </div>
+
+                        <span className="mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--line)] bg-white/80 text-[var(--ink)]">
+                          {isExpanded ? (
+                            <ChevronUp className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
+                          ) : (
+                            <ChevronDown className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
+                          )}
+                        </span>
+                      </button>
+
+                      {/* Expanded Card Details */}
+                      {isExpanded && (
+                        <div className="border-t border-[var(--line)]/70 px-5 pb-5 pt-4 space-y-4">
+                          {/* Action Instructions */}
+                          {summaryText && (
+                            <p className="text-[16px] leading-relaxed text-[var(--ink)]">
+                              {summaryText}
+                            </p>
+                          )}
+
+                          {/* Required Documents Interactive Checklist */}
+                          {docsList.length > 0 && (
+                            <div className="rounded-[16px] border border-[var(--line)]/80 bg-white/75 p-4 space-y-2.5">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="inline-flex items-center gap-1.5 text-[14px] font-bold text-[var(--ink)]">
+                                  <FileCheck2
+                                    className="h-4 w-4 text-[#2F9E6E]"
+                                    strokeWidth={2}
+                                    aria-hidden="true"
+                                  />
+                                  <span>{copy.requiredDocumentsLabel}</span>
+                                </span>
+                                <span className="font-mono text-[12px] font-bold tabular-nums text-[var(--muted)]">
+                                  {docsReadyCount}/{docsList.length}
+                                </span>
+                              </div>
+
+                              <ul className="grid gap-2 sm:grid-cols-2">
+                                {docsList.map((docItem, dIdx) => {
+                                  const docKey = `${step.id}::${dIdx}`;
+                                  const docChecked = Boolean(checkedDocs[docKey]);
+                                  return (
+                                    <li key={docKey}>
+                                      <label
+                                        className={`flex cursor-pointer items-start gap-2.5 rounded-xl border px-3 py-2.5 text-[14px] font-medium transition-colors ${
+                                          docChecked
+                                            ? 'border-[#2F9E6E]/50 bg-[#E6F5EE]/75 text-[#145338]'
+                                            : 'border-[var(--line)] bg-[var(--paper)]/70 text-[var(--ink)] hover:border-[var(--ink)]/40'
+                                        }`}
+                                      >
+                                        <input
+                                          type="checkbox"
+                                          checked={docChecked}
+                                          onChange={() => toggleDocCheckbox(step.id, dIdx)}
+                                          className="mt-0.5 h-4 w-4 shrink-0 rounded accent-[#2F9E6E]"
+                                        />
+                                        <span className={docChecked ? 'line-through opacity-85' : ''}>
+                                          {docItem}
+                                        </span>
+                                      </label>
+                                    </li>
+                                  );
+                                })}
+                              </ul>
+                            </div>
+                          )}
+
+                          {/* Subtle Amber Scam Alert Callout Box */}
+                          {scamText && (
+                            <div className="rounded-[16px] border border-amber-300/80 bg-gradient-to-r from-amber-50/95 to-[#FFF7DB]/90 p-3.5">
+                              <div className="flex items-start gap-2.5">
+                                <AlertTriangle
+                                  className="mt-0.5 h-5 w-5 shrink-0 text-amber-800"
+                                  strokeWidth={2}
+                                  aria-hidden="true"
+                                />
+                                <div className="space-y-0.5">
+                                  <span className="block text-[13px] font-extrabold uppercase tracking-wide text-amber-900">
+                                    {copy.scamAlertLabel}
+                                  </span>
+                                  <p className="text-[14px] font-medium text-amber-950">
+                                    {scamText}
+                                  </p>
+                                </div>
+                              </div>
+                            </div>
+                          )}
+
+                          {/* Official Portal Card + Action Buttons */}
+                          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              {portalUrl && (
+                                <a
+                                  href={portalUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex min-h-[44px] items-center gap-2 rounded-[12px] bg-[var(--ink)] px-4 py-2 text-[14px] font-bold text-[var(--paper)] transition-transform hover:-translate-y-0.5"
+                                >
+                                  <span>
+                                    {copy.visitOfficialPortal}
+                                    {portalName ? `: ${portalName}` : ''}
+                                  </span>
+                                  <ArrowUpRight className="h-4 w-4 shrink-0" strokeWidth={2.25} aria-hidden="true" />
+                                </a>
+                              )}
+
+                              {!portalUrl && portalName && (
+                                <span className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[12px] border border-[var(--line)] bg-[var(--paper)] px-3.5 py-1.5 text-[14px] font-bold text-[var(--ink)]">
+                                  <Globe className="h-4 w-4 text-[var(--muted)]" strokeWidth={2} aria-hidden="true" />
+                                  <span>{portalName}</span>
+                                </span>
+                              )}
+
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (latestCheck) {
+                                    setSelectedVerifyRecord(latestCheck);
+                                  } else {
+                                    setVerifyTargetStep(step);
+                                  }
+                                }}
+                                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[12px] border border-[var(--ink)]/35 bg-[#FFF9DB] px-3.5 py-2 text-[14px] font-bold text-[var(--ink)] transition-colors hover:bg-[var(--highlight)]"
+                              >
+                                <ShieldCheck className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+                                <span>
+                                  {latestCheck
+                                    ? copy.verifyStep.viewResultBtn
+                                    : copy.verifyStep.checkReceivedBtn}
+                                </span>
+                              </button>
+                            </div>
+
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => handleSpeakStep(step)}
+                                aria-label={isSpeaking ? copy.stopListening : copy.listen}
+                                className={`flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[12px] border transition-colors ${
+                                  isSpeaking
+                                    ? 'border-[var(--ink)] bg-[var(--highlight)] text-[var(--ink)]'
+                                    : 'border-[var(--line)] bg-white text-[var(--ink)] hover:border-[var(--ink)]'
+                                }`}
+                              >
+                                {isSpeaking ? (
+                                  <VolumeX className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                                ) : (
+                                  <Volume2 className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                                )}
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => onToggleDone(step.id)}
+                                className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-[12px] border px-3.5 py-2 text-[14px] font-bold transition-colors ${
+                                  isDone
+                                    ? 'border-[#2F9E6E] bg-[#2F9E6E] text-white'
+                                    : 'border-[var(--line)] bg-white text-[var(--ink)] hover:border-[var(--ink)]'
+                                }`}
+                              >
+                                <CheckCircle2 className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+                                <span>{isDone ? copy.completedLabel : copy.markAsDone}</span>
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </article>
+                );
+              })}
             </div>
+          </section>
 
-            {/* Linked Platform Card */}
-            {activePlatform && (
-              <div className="rounded-[16px] border border-[var(--line)] bg-[var(--paper)] p-4 space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-[14px] font-medium text-[var(--muted)]">
-                    {copy.officialPortal}
-                  </span>
-                  {renderTrustBadge(
-                    activePlatform.trustTier,
-                    copy.tiers[activePlatform.trustTier]
-                  )}
-                </div>
+          {/* Verified Official Portals Overview */}
+          <section aria-labelledby="platforms-heading" className="space-y-4">
+            <h2 id="platforms-heading" className="text-[24px] sm:text-[26px] font-bold leading-tight text-[var(--ink)]">
+              {copy.platformsTitle}
+            </h2>
 
-                <div>
-                  <p className="text-[17px] font-bold text-[var(--ink)]">
-                    {activePlatform.name}
-                  </p>
-                  <p className="font-mono text-[14px] text-[var(--muted)]">
-                    {activePlatform.officialDomain}
-                  </p>
-                </div>
-
-                {activePlatform.concern && (
-                  <span className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--moderate)] bg-[#FFF7DB] px-3 py-1.5 text-[14px] font-bold text-[#664400]">
-                    <AlertTriangle className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                    <span>{activePlatform.concern}</span>
-                  </span>
-                )}
-
-                {isValidHttpsUrl(activePlatform.sourceUrl) && (
-                  <a
-                    href={activePlatform.sourceUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="ss-btn-primary flex w-full items-center justify-center gap-2 px-4 text-[16px]"
-                  >
-                    <span>{copy.openOfficialSite}</span>
-                    <ExternalLink className="h-5 w-5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                  </a>
-                )}
+            {result.usedCuratedFallback && (
+              <div className="rounded-[16px] border border-[var(--moderate)] bg-[#FFF7DB] px-4 py-3 text-[15px] font-medium text-[#664400]">
+                {platforms.length > 0 ? copy.fallbackNotice : copy.noPlatformsNotice}
               </div>
             )}
 
-            {/* Warning Sign Box */}
-            <div className="rounded-[16px] border border-[var(--moderate)] bg-[#FFF7DB] p-4">
-              <div className="flex items-start gap-3">
-                <AlertTriangle
-                  className="mt-0.5 h-5 w-5 shrink-0 text-[#664400]"
-                  strokeWidth={1.75}
-                  aria-hidden="true"
-                />
-                <div className="space-y-1">
-                  <span className="block text-[14px] font-bold text-[#664400]">
-                    {copy.warningLabel}
-                  </span>
-                  <p className="text-[15px] font-bold text-[var(--ink)]">
-                    {activeStep.warningSign}
-                  </p>
-                </div>
+            {platforms.length > 0 && (
+              <div className="grid gap-4 sm:grid-cols-2">
+                {platforms.map((platform, idx) => (
+                  <article
+                    key={`${platform.sourceUrl}-${idx}`}
+                    className="flex flex-col justify-between gap-4 rounded-[20px] border border-white/90 bg-white/85 p-6 shadow-xs backdrop-blur-md"
+                  >
+                    <div className="space-y-2.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h3 className="text-[19px] font-bold text-[var(--ink)]">
+                          {platform.name}
+                        </h3>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {platform.trustTier === 'official_match' && (
+                            <span className="inline-flex items-center gap-1 rounded-full border border-[#2F9E6E]/45 bg-[#E6F5EE] px-2.5 py-0.5 text-[12px] font-bold text-[#145338]">
+                              <ShieldCheck className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                              <span>{copy.officialSourceBadge}</span>
+                            </span>
+                          )}
+                          {renderTrustBadge(
+                            platform.trustTier,
+                            copy.tiers[platform.trustTier]
+                          )}
+                        </div>
+                      </div>
+
+                      <p className="font-mono text-[14px] text-[var(--muted)]">
+                        {platform.officialDomain}
+                      </p>
+
+                      <p className="text-[15px] text-[var(--ink)] line-clamp-2">
+                        {platform.whyItMatches}
+                      </p>
+
+                      {platform.concern && (
+                        <span className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--moderate)] bg-[#FFF7DB] px-3 py-1.5 text-[13px] font-bold text-[#664400]">
+                          <AlertTriangle className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+                          <span>{platform.concern}</span>
+                        </span>
+                      )}
+                    </div>
+
+                    {isValidHttpsUrl(platform.sourceUrl) && (
+                      <a
+                        href={platform.sourceUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="ss-btn-primary inline-flex items-center justify-center gap-2 px-5 text-[15px] whitespace-nowrap"
+                      >
+                        <span>{copy.visitOfficialPortal}</span>
+                        <ArrowUpRight className="h-4 w-4 shrink-0" strokeWidth={2.25} aria-hidden="true" />
+                      </a>
+                    )}
+                  </article>
+                ))}
               </div>
-            </div>
+            )}
+          </section>
 
-            {/* Step Verification CTA */}
-            <div className="space-y-2.5">
-              <button
-                type="button"
-                onClick={() => {
-                  const stepForCheck = activeStep;
-                  stopSpeaking();
-                  setSheetSpeaking(false);
-                  setActiveStep(null);
-                  setVerifyTargetStep(stepForCheck);
-                }}
-                className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-[14px] border border-[var(--ink)] bg-[var(--highlight)] px-4 text-[16px] font-bold text-[var(--ink)] transition-colors hover:bg-[#F5CC2E]"
-              >
-                <ShieldCheck className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
-                <span>{copy.verifyStep.checkReceivedBtn}</span>
-              </button>
-
-              {latestRecordByStepId[activeStep.id] && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const rec = latestRecordByStepId[activeStep.id];
-                    stopSpeaking();
-                    setSheetSpeaking(false);
-                    setActiveStep(null);
-                    setSelectedVerifyRecord(rec);
-                  }}
-                  className="ss-btn-secondary flex min-h-[48px] w-full items-center justify-center gap-2 px-4 text-[15px]"
-                >
-                  <span>{copy.verifyStep.viewResultBtn}</span>
-                </button>
-              )}
-            </div>
-
-            {/* Mark As Done CTA */}
-            <button
-              type="button"
-              onClick={() => toggleDone(activeStep.id)}
-              className={`flex min-h-[52px] w-full items-center justify-center gap-2 rounded-[14px] border text-[16px] font-bold transition-colors ${
-                doneIds[activeStep.id]
-                  ? 'border-[var(--low)] bg-[var(--low)] text-white'
-                  : 'border-[var(--ink)] bg-[var(--surface)] text-[var(--ink)] hover:bg-[var(--paper)]'
-              }`}
-            >
-              <Check className="h-5 w-5" strokeWidth={2.25} aria-hidden="true" />
-              <span>
-                {doneIds[activeStep.id] ? copy.completedLabel : copy.markAsDone}
-              </span>
-            </button>
-          </div>
-        </div>
+          <FooterDisclaimer
+            label={copy.disclaimerLine}
+            fullNote={copy.disclaimerLine}
+          />
+        </>
       )}
 
       {verifyTargetStep && (

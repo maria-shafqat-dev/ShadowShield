@@ -49,8 +49,9 @@ const RISK_BADGE_CLASS: Record<RiskLevel, string> = {
 const GOAL_LABELS: Record<string, { en: string; ur: string }> = {
   job: { en: 'Job', ur: 'نوکری' },
   internship: { en: 'Internship', ur: 'انٹرن شپ' },
-  admission: { en: 'Admission', ur: 'داخلہ' },
+  admission: { en: 'Study / Admission', ur: 'تعلیم / داخلہ' },
   scholarship: { en: 'Scholarship', ur: 'وظیفہ' },
+  visa: { en: 'Visa / Migration', ur: 'ویزا / امیگریشن' },
   online_earning: { en: 'Online earning', ur: 'آن لائن کمائی' },
   govt_service: { en: 'Government service', ur: 'سرکاری خدمت' },
 };

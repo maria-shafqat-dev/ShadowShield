@@ -6,15 +6,19 @@ import {
   Calendar,
   Check,
   Compass,
+  Globe,
   GraduationCap,
   Hammer,
   Landmark,
   Laptop,
   MapPin,
   Monitor,
+  Plane,
   Shapes,
+  Sparkles,
   Stethoscope,
   TrendingUp,
+  Wallet,
   Wrench,
 } from 'lucide-react';
 import { SAFE_PATH_COPY } from '../i18n/safePathCopy';
@@ -47,9 +51,10 @@ const GOAL_CARDS: Array<{
   tintClass: string;
 }> = [
   { id: 'job', Icon: Briefcase, tintClass: 'bg-[#FFF7DB] border-[#E8E1D6]' },
-  { id: 'internship', Icon: Compass, tintClass: 'bg-[#FAF7F2] border-[#E8E1D6]' },
   { id: 'admission', Icon: GraduationCap, tintClass: 'bg-[#E6F5EE] border-[#E8E1D6]' },
+  { id: 'visa', Icon: Plane, tintClass: 'bg-[#E8F1FF] border-[#D4E2F7]' },
   { id: 'scholarship', Icon: Award, tintClass: 'bg-[#FFF7DB] border-[#E8E1D6]' },
+  { id: 'internship', Icon: Compass, tintClass: 'bg-[#FAF7F2] border-[#E8E1D6]' },
   { id: 'online_earning', Icon: Laptop, tintClass: 'bg-[#FAF7F2] border-[#E8E1D6]' },
   { id: 'govt_service', Icon: Landmark, tintClass: 'bg-[#FFF1E6] border-[#E8E1D6]' },
 ];
@@ -81,6 +86,24 @@ const EDUCATION_LEVELS: EducationLevelId[] = [
   'masters',
 ];
 
+const POPULAR_COUNTRIES = [
+  'Pakistan',
+  'Germany',
+  'United Kingdom',
+  'Canada',
+  'UAE',
+  'Saudi Arabia',
+  'USA',
+  'Australia',
+];
+
+const BUDGET_PRESETS = [
+  'Scholarship / Funded',
+  'Under $2,000',
+  '$2,000 – $10,000',
+  'Self-funded ($10,000+)',
+];
+
 export function renderGoalIcon(goal: SafePathGoalId | null, cls = 'h-6 w-6') {
   const match = GOAL_CARDS.find((g) => g.id === goal);
   const Icon = match?.Icon ?? Briefcase;
@@ -110,13 +133,13 @@ export function SafePathWizard({
       return `${copy.q3Title}. ${DEADLINE_PRESETS.map((d) => copy.deadlines[d]).join(', ')}`;
     }
     if (step === 4) {
-      return `${copy.q4Title}. ${copy.cityLabel}: ${answers.city || copy.cityPlaceholder}. ${EDUCATION_LEVELS.map((e) => copy.education[e]).join(', ')}`;
+      return `${copy.q4Title}. ${copy.targetCountryLabel}: ${answers.targetCountry || 'Pakistan'}. ${copy.skillsLabel}: ${answers.skills || copy.notSpecified}`;
     }
     const gText = answers.goal ? copy.goals[answers.goal] : '';
     const fText = answers.field ? copy.fields[answers.field] : '';
     const dText = formatShortDate(answers.deadlineDate);
-    const locText = answers.city.trim() || copy.notSpecified;
-    return `${copy.summaryTitle}. ${gText}. ${fText}. ${dText}. ${locText}. ${copy.findMyPath}`;
+    const countryText = (answers.targetCountry ?? '').trim() || 'Pakistan';
+    return `${copy.summaryTitle}. ${gText}. ${fText}. ${countryText}. ${dText}. ${copy.findMyPath}`;
   };
 
   const todayMinIso = new Date().toISOString().slice(0, 10);
@@ -192,7 +215,7 @@ export function SafePathWizard({
                     onUpdateAnswers({ goal: id });
                     onStepChange(2);
                   }}
-                  className={`flex min-h-[128px] flex-col items-center justify-center gap-3 rounded-[20px] border p-4 text-center transition-all duration-200 hover:-translate-y-0.5 ${
+                  className={`flex min-h-[124px] flex-col items-center justify-center gap-3 rounded-[20px] border p-4 text-center transition-all duration-200 hover:-translate-y-0.5 ${
                     selected
                       ? 'border-[var(--ink)] bg-[#FFF9DB] ring-2 ring-[var(--highlight)]'
                       : 'border-[var(--line)] bg-[var(--paper)] hover:border-[var(--ink)]'
@@ -318,13 +341,53 @@ export function SafePathWizard({
         </section>
       )}
 
-      {/* SCREEN 4: Where are you? (Skippable) */}
+      {/* SCREEN 4: Target Country, Education, Skills & Budget */}
       {step === 4 && (
         <section className="ss-card mx-auto max-w-2xl p-6 sm:p-8 space-y-6">
           <h1 className="text-center text-[28px] sm:text-[34px] font-extrabold text-[var(--ink)]">
             {copy.q4Title}
           </h1>
 
+          {/* Target Country */}
+          <div className="space-y-2.5">
+            <label
+              htmlFor="safepath-target-country"
+              className="flex items-center gap-2 text-[15px] font-bold text-[var(--ink)]"
+            >
+              <Globe className="h-5 w-5 text-[var(--ink)]" strokeWidth={1.75} aria-hidden="true" />
+              <span>{copy.targetCountryLabel}</span>
+            </label>
+            <div className="flex flex-wrap gap-2">
+              {POPULAR_COUNTRIES.map((country) => {
+                const selected = (answers.targetCountry ?? '').trim().toLowerCase() === country.toLowerCase();
+                return (
+                  <button
+                    key={country}
+                    type="button"
+                    onClick={() => onUpdateAnswers({ targetCountry: country })}
+                    className={`min-h-[40px] rounded-full border px-3.5 py-1.5 text-[14px] font-bold transition-all ${
+                      selected
+                        ? 'border-[var(--ink)] bg-[var(--highlight)] text-[var(--ink)]'
+                        : 'border-[var(--line)] bg-[var(--paper)] text-[var(--ink)] hover:border-[var(--ink)]'
+                    }`}
+                  >
+                    {country}
+                  </button>
+                );
+              })}
+            </div>
+            <input
+              id="safepath-target-country"
+              type="text"
+              value={answers.targetCountry ?? ''}
+              onChange={(e) => onUpdateAnswers({ targetCountry: e.target.value })}
+              placeholder={copy.targetCountryPlaceholder}
+              maxLength={80}
+              className="min-h-[52px] w-full rounded-[14px] border border-[var(--line)] bg-[var(--paper)] px-4 py-2.5 text-[16px] font-medium text-[var(--ink)] placeholder:text-[var(--muted)] focus:border-[var(--ink)] focus:outline-none"
+            />
+          </div>
+
+          {/* Current City */}
           <div className="space-y-2">
             <label
               htmlFor="safepath-city"
@@ -340,13 +403,15 @@ export function SafePathWizard({
               onChange={(e) => onUpdateAnswers({ city: e.target.value })}
               placeholder={copy.cityPlaceholder}
               maxLength={80}
-              className="min-h-[54px] w-full rounded-[14px] border border-[var(--line)] bg-[var(--paper)] px-4 py-3 text-[17px] font-medium text-[var(--ink)] placeholder:text-[var(--muted)] focus:border-[var(--ink)] focus:outline-none"
+              className="min-h-[52px] w-full rounded-[14px] border border-[var(--line)] bg-[var(--paper)] px-4 py-2.5 text-[16px] font-medium text-[var(--ink)] placeholder:text-[var(--muted)] focus:border-[var(--ink)] focus:outline-none"
             />
           </div>
 
+          {/* Education Level */}
           <div className="space-y-2.5">
-            <span className="block text-[15px] font-bold text-[var(--ink)]">
-              {copy.educationLabel}
+            <span className="flex items-center gap-2 text-[15px] font-bold text-[var(--ink)]">
+              <GraduationCap className="h-5 w-5 text-[var(--ink)]" strokeWidth={1.75} aria-hidden="true" />
+              <span>{copy.educationLabel}</span>
             </span>
             <div className="grid grid-cols-2 gap-3">
               {EDUCATION_LEVELS.map((edu) => {
@@ -360,13 +425,12 @@ export function SafePathWizard({
                         educationLevel: selected ? null : edu,
                       })
                     }
-                    className={`flex min-h-[56px] items-center justify-center gap-2 rounded-[16px] border px-4 py-3 text-[15px] font-bold transition-all ${
+                    className={`flex min-h-[52px] items-center justify-center gap-2 rounded-[16px] border px-4 py-2.5 text-[15px] font-bold transition-all ${
                       selected
                         ? 'border-[var(--ink)] bg-[#FFF9DB] text-[var(--ink)] ring-2 ring-[var(--highlight)]'
                         : 'border-[var(--line)] bg-[var(--paper)] text-[var(--ink)] hover:border-[var(--ink)]'
                     }`}
                   >
-                    <GraduationCap className="h-5 w-5 shrink-0 text-[var(--ink)]" strokeWidth={1.75} aria-hidden="true" />
                     <span>{copy.education[edu]}</span>
                   </button>
                 );
@@ -374,11 +438,78 @@ export function SafePathWizard({
             </div>
           </div>
 
+          {/* Skills / Target Role */}
+          <div className="space-y-2">
+            <label
+              htmlFor="safepath-skills"
+              className="flex items-center gap-2 text-[15px] font-bold text-[var(--ink)]"
+            >
+              <Sparkles className="h-5 w-5 text-[var(--ink)]" strokeWidth={1.75} aria-hidden="true" />
+              <span>{copy.skillsLabel}</span>
+            </label>
+            <input
+              id="safepath-skills"
+              type="text"
+              value={answers.skills ?? ''}
+              onChange={(e) => onUpdateAnswers({ skills: e.target.value })}
+              placeholder={copy.skillsPlaceholder}
+              maxLength={200}
+              className="min-h-[52px] w-full rounded-[14px] border border-[var(--line)] bg-[var(--paper)] px-4 py-2.5 text-[16px] font-medium text-[var(--ink)] placeholder:text-[var(--muted)] focus:border-[var(--ink)] focus:outline-none"
+            />
+          </div>
+
+          {/* Estimated Budget */}
+          <div className="space-y-2.5">
+            <label
+              htmlFor="safepath-budget"
+              className="flex items-center gap-2 text-[15px] font-bold text-[var(--ink)]"
+            >
+              <Wallet className="h-5 w-5 text-[var(--ink)]" strokeWidth={1.75} aria-hidden="true" />
+              <span>{copy.budgetLabel}</span>
+            </label>
+            <div className="flex flex-wrap gap-2">
+              {BUDGET_PRESETS.map((preset) => {
+                const selected = (answers.budget ?? '').trim() === preset;
+                return (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() =>
+                      onUpdateAnswers({ budget: selected ? '' : preset })
+                    }
+                    className={`min-h-[38px] rounded-full border px-3 py-1.5 text-[13px] font-bold transition-all ${
+                      selected
+                        ? 'border-[var(--ink)] bg-[var(--highlight)] text-[var(--ink)]'
+                        : 'border-[var(--line)] bg-[var(--paper)] text-[var(--ink)] hover:border-[var(--ink)]'
+                    }`}
+                  >
+                    {preset}
+                  </button>
+                );
+              })}
+            </div>
+            <input
+              id="safepath-budget"
+              type="text"
+              value={answers.budget ?? ''}
+              onChange={(e) => onUpdateAnswers({ budget: e.target.value })}
+              placeholder={copy.budgetPlaceholder}
+              maxLength={100}
+              className="min-h-[52px] w-full rounded-[14px] border border-[var(--line)] bg-[var(--paper)] px-4 py-2.5 text-[16px] font-medium text-[var(--ink)] placeholder:text-[var(--muted)] focus:border-[var(--ink)] focus:outline-none"
+            />
+          </div>
+
           <div className="grid grid-cols-2 gap-3 pt-2">
             <button
               type="button"
               onClick={() => {
-                onUpdateAnswers({ city: '', educationLevel: null });
+                onUpdateAnswers({
+                  city: '',
+                  targetCountry: answers.targetCountry || 'Pakistan',
+                  educationLevel: null,
+                  skills: '',
+                  budget: '',
+                });
                 onStepChange(5);
               }}
               className="ss-btn-secondary flex items-center justify-center px-4 text-[16px]"
@@ -405,7 +536,7 @@ export function SafePathWizard({
             {copy.summaryTitle}
           </h1>
 
-          <div className="grid grid-cols-2 gap-3.5">
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
             <button
               type="button"
               onClick={() => onStepChange(1)}
@@ -415,7 +546,7 @@ export function SafePathWizard({
                 {renderGoalIcon(answers.goal, 'h-5 w-5')}
               </span>
               <div className="min-w-0">
-                <span className="block text-[14px] text-[var(--muted)]">{copy.goalLabel}</span>
+                <span className="block text-[13px] text-[var(--muted)]">{copy.goalLabel}</span>
                 <span className="block truncate text-[16px] font-bold text-[var(--ink)]">
                   {answers.goal ? copy.goals[answers.goal] : copy.notSpecified}
                 </span>
@@ -431,9 +562,30 @@ export function SafePathWizard({
                 <Monitor className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
               </span>
               <div className="min-w-0">
-                <span className="block text-[14px] text-[var(--muted)]">{copy.fieldLabel}</span>
+                <span className="block text-[13px] text-[var(--muted)]">{copy.fieldLabel}</span>
                 <span className="block truncate text-[16px] font-bold text-[var(--ink)]">
                   {answers.field ? copy.fields[answers.field] : copy.notSpecified}
+                </span>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onStepChange(4)}
+              className="flex items-center gap-3 rounded-[16px] border border-[var(--line)] bg-[var(--paper)] p-4 text-start transition-colors hover:border-[var(--ink)]"
+            >
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--line)] bg-[#E6F5EE] text-[var(--ink)]">
+                <Globe className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <span className="block text-[13px] text-[var(--muted)]">{copy.locationLabel}</span>
+                <span className="block truncate text-[16px] font-bold text-[var(--ink)]">
+                  {[
+                    (answers.targetCountry ?? '').trim() || 'Pakistan',
+                    answers.city.trim(),
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
                 </span>
               </div>
             </button>
@@ -447,7 +599,7 @@ export function SafePathWizard({
                 <Calendar className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
               </span>
               <div className="min-w-0">
-                <span className="block text-[14px] text-[var(--muted)]">{copy.deadlineLabel}</span>
+                <span className="block text-[13px] text-[var(--muted)]">{copy.deadlineLabel}</span>
                 <span className="block truncate font-mono text-[15px] font-bold tabular-nums text-[var(--ink)]">
                   {formatShortDate(answers.deadlineDate)}
                 </span>
@@ -457,19 +609,18 @@ export function SafePathWizard({
             <button
               type="button"
               onClick={() => onStepChange(4)}
-              className="flex items-center gap-3 rounded-[16px] border border-[var(--line)] bg-[var(--paper)] p-4 text-start transition-colors hover:border-[var(--ink)]"
+              className="flex items-center gap-3 rounded-[16px] border border-[var(--line)] bg-[var(--paper)] p-4 text-start transition-colors hover:border-[var(--ink)] sm:col-span-2"
             >
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--line)] bg-[#E6F5EE] text-[var(--ink)]">
-                <MapPin className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--line)] bg-[#E8F1FF] text-[var(--ink)]">
+                <Sparkles className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
               </span>
               <div className="min-w-0">
-                <span className="block text-[14px] text-[var(--muted)]">{copy.locationLabel}</span>
-                <span className="block truncate text-[16px] font-bold text-[var(--ink)]">
+                <span className="block text-[13px] text-[var(--muted)]">{copy.profileLabel}</span>
+                <span className="block truncate text-[15px] font-bold text-[var(--ink)]">
                   {[
-                    answers.city.trim(),
-                    answers.educationLevel
-                      ? copy.education[answers.educationLevel]
-                      : '',
+                    answers.educationLevel ? copy.education[answers.educationLevel] : '',
+                    (answers.skills ?? '').trim(),
+                    (answers.budget ?? '').trim(),
                   ]
                     .filter(Boolean)
                     .join(' · ') || copy.notSpecified}

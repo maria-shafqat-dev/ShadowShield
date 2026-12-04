@@ -85,6 +85,9 @@ export interface SavedRoadmapItem {
   goal: SafePathGoalId;
   field: SafePathFieldId;
   deadline: string;
+  targetCountry?: string;
+  skills?: string;
+  budget?: string;
   language: SafePathLanguage;
   platforms: VettedPlatform[];
   steps: Array<RoadmapStep & { done?: boolean }>;
@@ -221,8 +224,15 @@ export async function saveRoadmapToHistory(
   const stepsWithState = result.steps.slice(0, 10).map((s) => ({
     ...s,
     title: redactSensitiveText(s.title),
+    phaseTitle: redactSensitiveText(s.phaseTitle || s.title),
+    actionSummary: redactSensitiveText(s.actionSummary || ''),
+    requiredDocuments: (s.requiredDocuments || s.whatYouNeed).map((item) =>
+      redactSensitiveText(item)
+    ),
     whatYouNeed: s.whatYouNeed.map((item) => redactSensitiveText(item)),
+    scamWarning: redactSensitiveText(s.scamWarning || s.warningSign),
     warningSign: redactSensitiveText(s.warningSign),
+    officialPortalName: redactSensitiveText(s.officialPortalName || ''),
     done: Boolean(doneIds[s.id]),
   }));
 
@@ -249,6 +259,9 @@ export async function saveRoadmapToHistory(
     goal: (answers.goal || 'job').slice(0, 40),
     field: (answers.field || 'other').slice(0, 40),
     deadline: (answers.deadlineDate || new Date().toISOString().slice(0, 10)).slice(0, 40),
+    ...(answers.targetCountry ? { targetCountry: redactSensitiveText(answers.targetCountry).slice(0, 80) } : {}),
+    ...(answers.skills ? { skills: redactSensitiveText(answers.skills).slice(0, 160) } : {}),
+    ...(answers.budget ? { budget: redactSensitiveText(answers.budget).slice(0, 100) } : {}),
     language,
     platforms: safePlatforms,
     steps: stepsWithState,
@@ -282,8 +295,15 @@ export async function updateRoadmapStepsInHistory(
   const stepsWithState = steps.slice(0, 10).map((s) => ({
     ...s,
     title: redactSensitiveText(s.title),
+    phaseTitle: redactSensitiveText(s.phaseTitle || s.title),
+    actionSummary: redactSensitiveText(s.actionSummary || ''),
+    requiredDocuments: (s.requiredDocuments || s.whatYouNeed).map((item) =>
+      redactSensitiveText(item)
+    ),
     whatYouNeed: s.whatYouNeed.map((item) => redactSensitiveText(item)),
+    scamWarning: redactSensitiveText(s.scamWarning || s.warningSign),
     warningSign: redactSensitiveText(s.warningSign),
+    officialPortalName: redactSensitiveText(s.officialPortalName || ''),
     done: Boolean(doneIds[s.id]),
   }));
 
@@ -423,6 +443,9 @@ export async function loadUserHistory(): Promise<UserHistoryData> {
           goal: (data.goal as SafePathGoalId) || 'job',
           field: (data.field as SafePathFieldId) || 'other',
           deadline: String(data.deadline || ''),
+          ...(typeof data.targetCountry === 'string' ? { targetCountry: data.targetCountry } : {}),
+          ...(typeof data.skills === 'string' ? { skills: data.skills } : {}),
+          ...(typeof data.budget === 'string' ? { budget: data.budget } : {}),
           language: (data.language as SafePathLanguage) || 'en',
           platforms: Array.isArray(data.platforms) ? (data.platforms as VettedPlatform[]) : [],
           steps: Array.isArray(data.steps)

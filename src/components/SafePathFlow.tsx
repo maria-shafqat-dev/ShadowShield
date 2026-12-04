@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Route, Search, ShieldCheck } from 'lucide-react';
+import { AlertCircle, RotateCcw, Route, Search, ShieldCheck, SlidersHorizontal } from 'lucide-react';
 import { SAFE_PATH_COPY } from '../i18n/safePathCopy';
 import { checkSafetyGuard } from '../safety';
 import { computePresetDeadlineIso } from '../safePathChecks';
@@ -18,7 +18,7 @@ import type {
   SafePathStage,
   StepVerificationRecord,
 } from '../types/safePath';
-import { FooterDisclaimer, SkeletonCard } from './DesignPrimitives';
+import { FooterDisclaimer } from './DesignPrimitives';
 import { SafePathControls } from './SafePathControls';
 import { SafePathRoadmap } from './SafePathRoadmap';
 import { SafePathWizard } from './SafePathWizard';
@@ -40,6 +40,9 @@ function createInitialAnswers(): SafePathAnswers {
     deadlineDate: computePresetDeadlineIso('three_months'),
     deadlinePreset: 'three_months',
     city: 'Peshawar',
+    targetCountry: 'Pakistan',
+    skills: '',
+    budget: '',
     educationLevel: null,
   };
 }
@@ -51,6 +54,9 @@ function answersFromSavedRoadmap(saved: SavedRoadmapItem): SafePathAnswers {
     deadlineDate: saved.deadline || computePresetDeadlineIso('three_months'),
     deadlinePreset: null,
     city: 'Peshawar',
+    targetCountry: saved.targetCountry || 'Pakistan',
+    skills: saved.skills || '',
+    budget: saved.budget || '',
     educationLevel: null,
   };
 }
@@ -228,7 +234,16 @@ export function SafePathFlow({
   };
 
   const handleSubmitPath = async () => {
-    if (answers.city.trim() && checkSafetyGuard(answers.city).triggered) {
+    const safetyProbe = [
+      answers.city,
+      answers.targetCountry,
+      answers.skills,
+      answers.budget,
+    ]
+      .filter((v): v is string => typeof v === 'string' && v.trim().length > 0)
+      .join(' ');
+
+    if (safetyProbe && checkSafetyGuard(safetyProbe).triggered) {
       setSafetyHalt(true);
       return;
     }
@@ -298,37 +313,70 @@ export function SafePathFlow({
           onHome={onExitHome}
         />
 
-        <section className="ss-card mx-auto max-w-2xl p-6 sm:p-8 space-y-6">
-          <h1 className="text-center text-[28px] font-extrabold text-[var(--ink)]">
-            {copy.loadingTitle}
-          </h1>
+        <section className="mx-auto max-w-3xl rounded-[24px] border border-white/80 bg-white/80 p-6 shadow-sm backdrop-blur-md sm:p-8 space-y-6">
+          <div className="space-y-1 text-center">
+            <h1 className="text-[26px] sm:text-[30px] font-extrabold text-[var(--ink)]">
+              {copy.loadingTitle}
+            </h1>
+            <p className="text-[15px] font-medium text-[var(--muted)]">
+              {[answers.targetCountry || 'Pakistan', answers.goal ? copy.goals[answers.goal] : '']
+                .filter(Boolean)
+                .join(' · ')}
+            </p>
+          </div>
 
-          <div className="space-y-3">
+          <div className="grid gap-2.5 sm:grid-cols-3">
             {phases.map(({ id, label, Icon }, idx) => {
               const isActive = idx === currentIndex;
               const isDone = idx < currentIndex;
               return (
                 <div
                   key={id}
-                  className={`flex items-center gap-3 rounded-[16px] border p-4 ${
+                  className={`flex items-center gap-2.5 rounded-[16px] border px-3.5 py-3 text-[14px] font-bold transition-all ${
                     isActive
-                      ? 'border-[var(--ink)] bg-[#FFF9DB] text-[var(--ink)]'
+                      ? 'border-[var(--ink)] bg-[#FFF9DB] text-[var(--ink)] shadow-xs'
                       : isDone
                         ? 'border-[var(--low)] bg-[#E6F5EE] text-[#145338]'
-                        : 'border-[var(--line)] bg-[var(--paper)] text-[var(--muted)]'
+                        : 'border-[var(--line)] bg-[var(--paper)]/70 text-[var(--muted)]'
                   }`}
                 >
-                  <Icon className="h-5 w-5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                  <span className="text-[16px] font-bold">{label}</span>
+                  <Icon className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+                  <span className="leading-snug">{label}</span>
                 </div>
               );
             })}
           </div>
-        </section>
 
-        <div className="mx-auto max-w-2xl">
-          <SkeletonCard rows={2} />
-        </div>
+          {/* Glassmorphic Vertical Timeline Loading Skeleton */}
+          <div className="relative space-y-5 pt-3 ps-10" aria-hidden="true">
+            <div className="absolute top-6 bottom-6 start-[18px] w-1 rounded-full bg-gradient-to-b from-[#2F9E6E]/60 via-[#FFD84D]/70 to-[#E8E1D6]" />
+            {[1, 2, 3, 4].map((idx) => (
+              <div key={idx} className="relative">
+                <div className="absolute -start-10 top-5 flex h-9 w-9 items-center justify-center rounded-full border-2 border-white bg-gradient-to-br from-[#FFF9DB] to-[#EFE8DC] shadow-sm">
+                  <div className="h-3.5 w-3.5 rounded-full bg-[#D5CBBF] animate-pulse" />
+                </div>
+                <div className="rounded-[20px] border border-white/90 bg-gradient-to-br from-white/90 to-[#FAF7F2]/80 p-5 shadow-xs space-y-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2">
+                      <div className="ss-skeleton h-6 w-16 rounded-full" />
+                      <div className="ss-skeleton h-6 w-24 rounded-full" />
+                    </div>
+                    <div className="ss-skeleton h-6 w-24 rounded-full" />
+                  </div>
+                  <div className="ss-skeleton h-6 w-3/4 rounded-lg" />
+                  <div className="space-y-1.5">
+                    <div className="ss-skeleton h-4 w-full rounded-md" />
+                    <div className="ss-skeleton h-4 w-5/6 rounded-md" />
+                  </div>
+                  <div className="flex gap-2 pt-1">
+                    <div className="ss-skeleton h-7 w-28 rounded-lg" />
+                    <div className="ss-skeleton h-7 w-32 rounded-lg" />
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
 
         <FooterDisclaimer
           label={copy.disclaimerLine}
@@ -345,21 +393,49 @@ export function SafePathFlow({
           language={language}
           onLanguageChange={setLanguage}
           speechText={errorMessage || copy.retry}
-          onBack={() => setStage('wizard')}
+          onBack={() => {
+            setWizardStep(5);
+            setStage('wizard');
+          }}
           onHome={onExitHome}
         />
 
-        <section className="ss-card mx-auto max-w-2xl p-6 sm:p-8 text-center space-y-5">
-          <p className="text-[17px] font-bold text-[#664400]">
-            {errorMessage || copy.retry}
-          </p>
-          <button
-            type="button"
-            onClick={() => void handleSubmitPath()}
-            className="ss-btn-primary inline-flex items-center justify-center px-7 text-[17px]"
-          >
-            {copy.retry}
-          </button>
+        <section
+          role="alert"
+          className="mx-auto max-w-2xl rounded-[24px] border border-[var(--moderate)]/60 bg-white/85 p-7 sm:p-9 text-center shadow-sm backdrop-blur-md space-y-5"
+        >
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-[var(--moderate)] bg-[#FFF7DB] text-[#664400]">
+            <AlertCircle className="h-7 w-7" strokeWidth={1.75} aria-hidden="true" />
+          </div>
+          <div className="space-y-2">
+            <h1 className="text-[24px] font-extrabold text-[var(--ink)]">
+              {copy.roadmapTitle}
+            </h1>
+            <p className="text-[16px] font-medium text-[#664400]">
+              {errorMessage || 'We could not build your roadmap right now. Please try again.'}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+            <button
+              type="button"
+              onClick={() => void handleSubmitPath()}
+              className="ss-btn-primary inline-flex items-center justify-center gap-2 px-6 text-[16px]"
+            >
+              <RotateCcw className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+              <span>{copy.retry}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setWizardStep(4);
+                setStage('wizard');
+              }}
+              className="ss-btn-secondary inline-flex items-center justify-center gap-2 px-6 text-[16px]"
+            >
+              <SlidersHorizontal className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+              <span>{copy.editDetails}</span>
+            </button>
+          </div>
         </section>
 
         <FooterDisclaimer
